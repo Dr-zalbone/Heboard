@@ -11,6 +11,7 @@ PS_NONDEF = 8   # prefixes without he hayedia
 PS_IMPER = 16   # only "" or "ו" (imperatives)
 PS_MISC = 32
 PS_ALL = 63
+PS_STANDALONE = 64  # ours, not Hspell's: word valid only without a prefix
 
 
 def _mask(prefix: str, k: str, b: str) -> int:
@@ -45,7 +46,7 @@ def _build(inquisitive_he: bool = False) -> dict[str, int]:
     for b in ("ב", "ל"):
         p = "מ" + b
         out[p] = out.get(p, 0) | _mask(p, "x", b)  # k="x": never PS_VERB
-    out[""] |= PS_IMPER
+    out[""] |= PS_IMPER | PS_STANDALONE
     out["ו"] |= PS_IMPER
     return out
 

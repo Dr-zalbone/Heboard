@@ -38,34 +38,35 @@ def sub_cost(a: str, b: str) -> float:
     return 1.0
 
 
-def indel_cost(c: str) -> float:
-    return 0.3 if c in _MATER else 1.0
+def indel_cost(c: str, mater: float = 0.3) -> float:
+    return mater if c in _MATER else 1.0
 
 
-def _extra_key_cost(s: str, i: int) -> float:
+def _extra_key_cost(s: str, i: int, mater: float = 0.3) -> float:
     """Cost of a typed letter s[i] that is not in the intended word.
     Cheaper when it sits next to a neighbouring typed key (fat finger) or
     repeats it (double tap)."""
-    c = indel_cost(s[i])
+    c = indel_cost(s[i], mater)
     for j in (i - 1, i + 1):
         if 0 <= j < len(s) and (s[j] == s[i] or sub_cost(s[i], s[j]) <= 0.5):
             return min(c, 0.5)
     return c
 
 
-def edit_cost(s: str, t: str) -> float:
-    """Weighted optimal-string-alignment distance from typed s to intended t."""
+def edit_cost(s: str, t: str, mater: float = 0.3) -> float:
+    """Weighted optimal-string-alignment distance from typed s to intended t.
+    `mater`: cost of adding/dropping a yod or waw (ktiv male vs haser)."""
     n, m = len(s), len(t)
-    extra = [_extra_key_cost(s, i) for i in range(n)]
+    extra = [_extra_key_cost(s, i, mater) for i in range(n)]
     d = [[0.0] * (m + 1) for _ in range(n + 1)]
     for i in range(1, n + 1):
         d[i][0] = d[i - 1][0] + extra[i - 1]
     for j in range(1, m + 1):
-        d[0][j] = d[0][j - 1] + indel_cost(t[j - 1])
+        d[0][j] = d[0][j - 1] + indel_cost(t[j - 1], mater)
     for i in range(1, n + 1):
         for j in range(1, m + 1):
             v = min(d[i - 1][j] + extra[i - 1],
-                    d[i][j - 1] + indel_cost(t[j - 1]),
+                    d[i][j - 1] + indel_cost(t[j - 1], mater),
                     d[i - 1][j - 1] + sub_cost(s[i - 1], t[j - 1]))
             if i > 1 and j > 1 and s[i - 1] == t[j - 2] and s[i - 2] == t[j - 1]:
                 v = min(v, d[i - 2][j - 2] + 0.6)

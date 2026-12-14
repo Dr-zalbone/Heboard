@@ -57,3 +57,25 @@ Android code, n-gram context, slang dictionary, Latin transliteration, learning.
 
 ## Left to the builder
 File layout, exact α, candidate limits, test-set contents.
+
+## Added during the build
+- **Corpus supplement.** Hspell follows the Academy's spelling strictly, so it
+  rejects very common forms like היתה, איתך, אמא, אוקיי, and names (8.9% of
+  the 20k most frequent subtitle words). Corpus words seen ≥100 times join the
+  lexicon as bases that take any prefix, unless a ≥20× more frequent Hspell word
+  is one keystroke away (a frequent typo; yod/waw variants don't count).
+  Two-letter corpus words get no prefixes (`PS_STANDALONE`), otherwise junk like
+  "כמההז" parses as כמה+הז.
+- Extra typed key next to a neighbouring key (or a double tap) costs 0.5, not 1.
+
+## Results (`python tools/benchmark.py`, seed 1, 1000 one-error typos)
+| | Hspell only | + corpus (default) |
+|---|---|---|
+| top-20k corpus words rejected | 8.9% | 0.8% |
+| typos that became valid words (uncatchable) | 351 | 404 |
+| top-1 / top-3 correction | 60.7% / 79.0% | 58.6% / 78.9% |
+| suggest time (Python, median / p95) | 2.5 / 6.8 ms | 2.8 / 7.1 ms |
+
+ALPHA swept 0.05–0.5 on two seeds: 0.15 is best on both; SURFACE_BONUS
+barely matters. The synthetic set is one random error per word, many of them
+2–4 letters, so top-1 understates real-world accuracy on longer words.

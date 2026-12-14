@@ -1,0 +1,47 @@
+# Shared engine test cases (Python prototype and the future Kotlin port).
+# Columns: input<TAB>valid (1/0)<TAB>expected top suggestion (empty if valid)<TAB>status<TAB>note
+# status: ok = must pass; gap = known gap, reported but not failing.
+input	valid	top	status	note
+# --- stacked prefixes on common words (Gboard's main failure) ---
+ומכמה	1		ok	ו+מ+כמה
+וכשהגעתי	1		ok	ו+כש+הגעתי
+שבבית	1		ok	ש+ב+בית
+וכשבאנו	1		ok	ו+כש+באנו
+ולכשתגיע	1		ok	ו+לכש+תגיע
+שמהבית	1		ok	ש+מה+בית
+וכשמהבית	1		ok	ו+כש+מה+בית
+ומהמקום	1		ok	ו+מה+מקום
+ובשבילך	1		ok	ו+ב+שבילך
+שכשהייתי	1		ok	ש+כש+הייתי
+ושכשאכלתי	1		ok	ו+ש+כש+אכלתי
+וממה	1		ok	ו+מ+מה
+שבשביל	1		ok	ש+ב+שביל
+# --- prefixes on rarer / technical words ---
+ואינטרפולציה	1		ok	ו+אינטרפולציה
+והאלגוריתמים	1		ok	ו+ה+אלגוריתמים
+ובפוטוסינתזה	1		ok	ו+ב+פוטוסינתזה
+ולקוונטים	1		ok	ו+ל+קוונטים
+ומהדיפרנציאל	1		ok	ו+מה+דיפרנציאל
+שבאינטגרל	1		ok	ש+ב+אינטגרל
+וכשהפרוטוקול	1		ok	ו+כש+ה+פרוטוקול
+# --- waw doubling after a prefix ---
+הוועד	1		ok	ה+ועד (Academy rule)
+ולוועדה	1		ok	ו+ל+ועדה
+# --- illegal prefix/word combinations ---
+ההגעתי	0		ok	he hayedia before an inflected verb
+לאכלתי	0		ok	preposition before an inflected verb
+בשמרתי	0		ok	preposition before an inflected verb
+הירושלים	0		ok	he hayedia before a proper noun
+# --- typos: fix the base, keep the prefix ---
+ומכמע	0	ומכמה	ok	adjacent key ע/ה
+וכשהגעטי	0	וכשהגעתי	ok	ט/ת confusion
+ואינטרפולצייה	0	ואינטרפולציה	ok	extra yod
+ומהביית	0	ומהבית	ok	extra yod
+שבביתט	0	שבבית	ok	extra adjacent key
+כמע	0	כמה	ok	adjacent key
+שלומ	0	שלום	ok	non-final mem at word end
+ובשבילח	0	ובשביל	ok	extra ח typed next to ל
+# --- modern loanwords / brand names missing from Hspell ---
+ובאקסל	1		ok	not in Hspell; accepted via corpus words
+והוואטסאפ	1		gap	brand name not in Hspell
+ובטלגרם	1		gap	brand name not in Hspell
