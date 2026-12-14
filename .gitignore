@@ -13,3 +13,9 @@
 .externalNativeBuild
 .cxx
 local.properties
+
+# engine prototype: downloaded and generated data
+/third_party/
+/data/
+__pycache__/
+.pytest_cache/
