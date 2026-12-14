@@ -7,6 +7,7 @@ package helium314.keyboard.latin.dictionary
 
 import android.content.Context
 import helium314.keyboard.latin.common.LocaleUtils
+import helium314.keyboard.latin.hebrew.HebrewDictionary
 import helium314.keyboard.latin.utils.DictionaryInfoUtils
 import helium314.keyboard.latin.utils.Log
 import java.io.File
@@ -26,6 +27,14 @@ object DictionaryFactory {
     //  allow users to block certain dictionaries (not sure how this should work exactly)
     fun createMainDictionaryCollection(context: Context, locale: Locale, useEmojiDict: Boolean): DictionaryCollection {
         val dicts = getMainDictsForLocale(context, locale, useEmojiDict)
+        if (HebrewDictionary.isHebrew(locale)) {
+            // Heboard: prefix-aware Hebrew engine replaces any other main dictionary
+            HebrewDictionary.create(context, locale)?.let { hebrew ->
+                dicts.filter { it.mDictType == Dictionary.TYPE_MAIN }.forEach { it.close() }
+                val withHebrew = dicts.filter { it.mDictType != Dictionary.TYPE_MAIN } + hebrew
+                return DictionaryCollection(Dictionary.TYPE_MAIN, locale, withHebrew, FloatArray(withHebrew.size) { 1f })
+            }
+        }
         return DictionaryCollection(Dictionary.TYPE_MAIN, locale, dicts, FloatArray(dicts.size) { 1f })
     }
 
