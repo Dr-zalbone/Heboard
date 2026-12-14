@@ -16,6 +16,15 @@
 - `python -m pytest` מריץ את הבדיקות. `tests/cases.tsv` הוא סט הבדיקות המשותף גם לגרסת ה-Kotlin.
 - מבנה: `engine/prefixes.py` (טבלת תחיליות, העתק של genprefixes.pl), `engine/core.py` (פירוק ובדיקת תקינות), `engine/suggest.py` (הצעות ודירוג).
 
+## אפליקציית האנדרואיד (פורק HeliBoard v4.2)
+- המנוע ב-Kotlin: `app/src/main/java/helium314/keyboard/latin/hebrew/` (פורט של ה-Python). הוא מחובר כמילון הראשי לעברית ב-`DictionaryFactory.createMainDictionaryCollection`.
+- המילון נארז כ-`app/src/main/assets/hebrew/lexicon.bin`, trie דחוס ב-gzip. הוא מיוצר על ידי `python tools/export_asset.py`, ואחרי כל שינוי בנתונים צריך להריץ את הסקריפט מחדש ולעשות commit. הסיומת היא לא `.gz`, כי ה-packager של אנדרואיד מטפל בקבצי gz באופן מיוחד והקובץ לא נמצא.
+- בנייה: `./gradlew assembleDebug` מייצר `app/build/outputs/apk/debug/Heboard_*-debug.apk`. ה-applicationId הוא `io.github.drzalbone.heboard.debug`.
+- בדיקות המנוע: `./gradlew :app:testDebugUnitTest --tests "helium314.keyboard.latin.hebrew.*"`. הן מריצות את `tests/cases.tsv`. שאר הבדיקות של HeliBoard (Robolectric) דורשות Java 21+, ולכן מריצים אותן עם `JAVA_HOME="/c/Program Files/Android/Android Studio/jbr"`.
+- CI: הקובץ `.github/workflows/build-debug-apk.yml` רץ על push ל-master ול-alpha ומעלה את ה-APK כ-artifact.
+- `gh` חייב להצביע על `Dr-zalbone/Heboard` (הוגדר עם `gh repo set-default`), כי יש remote בשם `upstream` שמצביע על HeliBoard.
+- בדיקה באמולטור: `Medium_Phone_API_37.0`. כדי שהמקלדת תופיע צריך `adb shell settings put secure show_ime_with_hard_keyboard 1`.
+
 ## הבעיה הטכנית המרכזית
 המילון של HeliBoard (פורמט ה-.dict של AOSP) הוא רשימת מילים שלמות. אי אפשר להכניס אליו את כל צירופי התחיליות האפשריים, כי זה יגרום לפיצוץ קומבינטורי. לכן:
 1. מפרקים את המילה המוקלדת לתחילית + בסיס (ו, ה, ש, ב, כ, ל, מ, וש, וכש, ומ, ומה, שב...).
@@ -29,11 +38,11 @@
 - **לא בשלב הזה:** מודלים כבדים כמו DictaBERT, כבדים מדי לטלפון.
 
 ## תוכנית עבודה
-1. **אב-טיפוס מנוע (Python, מחוץ לאנדרואיד):** טעינת המילון של Hspell, פירוק תחיליות, בדיקת תקינות והצעות תיקון. בדיקה על סט משפטים עם שגיאות, כולל "ומכמה", "וכשהגעתי", "שבבית".
-2. **סט בדיקות:** קובץ מקרים (קלט → תוצאה צפויה) שישמש גם לגרסת ה-Kotlin.
-3. **פורק HeliBoard + CI:** לוודא שהפרויקט נבנה ב-GitHub Actions ומפיק APK שמותקן ועובד, עוד לפני שינויים.
-4. **מימוש המנוע ב-Kotlin:** לאתר בקוד של HeliBoard את נקודת החיבור של בדיקת האיות / ההצעות לעברית, ולחבר את המנוע החדש. המילון של Hspell נארז כ-asset בפורמט מהיר לטעינה (למשל trie בינארי).
-5. **בדיקה על הטלפון וכיול** של הדירוג.
+1. **אב-טיפוס מנוע (Python, מחוץ לאנדרואיד) (בוצע):** טעינת המילון של Hspell, פירוק תחיליות, בדיקת תקינות והצעות תיקון. בדיקה על סט משפטים עם שגיאות, כולל "ומכמה", "וכשהגעתי", "שבבית".
+2. **סט בדיקות (בוצע):** קובץ מקרים (קלט → תוצאה צפויה) שישמש גם לגרסת ה-Kotlin.
+3. **פורק HeliBoard + CI (בוצע):** לוודא שהפרויקט נבנה ב-GitHub Actions ומפיק APK שמותקן ועובד, עוד לפני שינויים.
+4. **מימוש המנוע ב-Kotlin (בוצע):** לאתר בקוד של HeliBoard את נקודת החיבור של בדיקת האיות / ההצעות לעברית, ולחבר את המנוע החדש. המילון של Hspell נארז כ-asset בפורמט מהיר לטעינה (למשל trie בינארי).
+5. **בדיקה על הטלפון וכיול של הדירוג** (הבא בתור: גרסת alpha1 מוכנה).
 
 ## אחר כך (לא עכשיו)
 - **סלנג וכתיב אינטרנטי:** מילון תוספת ("חחח", "סבבה", "יאללה", קיצורים).
