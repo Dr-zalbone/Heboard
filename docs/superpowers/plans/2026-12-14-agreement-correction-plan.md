@@ -54,9 +54,47 @@ typing works: the word being typed can still be changed cheaply):
 - **Flagging correct sentences.** It must stay quiet when unsure. Example:
   "הבנות אוהבות **משחקים**": משחקים is an object noun here; the previous word
   is a verb, so no rule applies.
-- **Silently changing a valid word.** In v1 the agreeing form becomes the
-  top suggestion in the middle slot, *without* autocorrect. Autocorrect on
-  space could become an option later, once on-phone data shows it is reliable.
+- **Autocorrecting where it isn't certain.** Agreement fixes *do*
+  autocorrect (user decision, see below), so the bar is high: if any doubt
+  remains, the agreeing form is only offered as a suggestion, never applied.
+- **Policing slang.** Slang and informal words are left alone (see below).
+
+## User decisions (2026-12-14)
+- **Autocorrect: yes.** Agreement fixes are applied on space, like a typo
+  fix. Backspace right after reverts it (HeliBoard's existing
+  "backspace reverts autocorrect" setting, on by default).
+- **Target style: standard, correct Hebrew.** No register in which wrong
+  agreement should be kept.
+- **Be lenient with slang.** Never fire when the controller word or the
+  word being typed is:
+  - a word Hspell doesn't know (corpus-only words: slang, names, loanwords;
+    they have no morphology anyway);
+  - in a slang list (the planned slang supplement: "חחח", "סבבה", "יאללה",
+    "וואלה", "אחי"...), shipped as a small editable asset;
+  - Latin script, digits, or emoji.
+  The single-word engine follows the same spirit: it already accepts
+  frequent corpus words, and never autocorrects a valid one.
+
+## Two confidence tiers
+- **Autocorrect** only when *all* hold: the controller is a noun or pronoun
+  with one unambiguous gender/number; the controller is directly before the
+  current word, or separated only by a word from the skip list; the current
+  word has no agreeing reading at all; exactly one sibling form agrees (or
+  one is far more frequent); and neither word is slang (above).
+- **Suggestion only** (middle slot, no autocorrect) when the error is
+  likely but one condition fails, e.g. the controller is two content words
+  back, or two candidate forms tie.
+
+## How it plugs into HeliBoard's autocorrect
+Today `HebrewDictionary` returns a valid typed word with a high score and
+offers no corrections for it. For an agreement fix it must instead:
+- return the agreeing form first, flagged
+  `KIND_FLAG_APPROPRIATE_FOR_AUTO_CORRECTION`, with a score above
+  `mScoreLimitForAutocorrect`;
+- give the typed word a score *below* that limit. Otherwise
+  `Suggest.shouldBeAutoCorrected` treats it as "valid with a good score" and
+  blocks the correction.
+A JVM test covers this decision path, not just the engine.
 
 ## Disambiguation rules (where most of the risk is)
 - Analyze both words with the existing prefix splitter (keep the prefix,
@@ -82,11 +120,13 @@ typing works: the word being typed can still be changed cheaply):
    nouns, ambiguous controllers, slang).
 3. **Measurement.** Download a Hebrew sentence corpus (e.g. Tatoeba,
    CC-BY, or OPUS OpenSubtitles monolingual) and report:
-   - false alarms: rule firings on presumably correct sentences
-     (target: under 1 in 1,000 sentences);
+   - false alarms, per tier: firings on presumably correct sentences
+     (targets: **autocorrect tier under 1 in 5,000 sentences**, suggestion
+     tier under 1 in 1,000);
    - recall: on the same sentences with one verb/adjective's gender or
      number flipped on purpose.
-   Tune the rules until the false-alarm target holds.
+   Tune the rules until both targets hold. Anything that misses the
+   autocorrect target moves down to the suggestion tier, not out.
 4. **Kotlin port.** Export the morphology as a second compact asset
    (estimate: ~1 MB gzipped; to be measured). Add `HebrewAgreement.kt`,
    call it from `HebrewDictionary.getSuggestions` with
@@ -94,11 +134,8 @@ typing works: the word being typed can still be changed cheaply):
    test like `cases.tsv`.
 5. **On the phone.** Alpha build; collect the cases where it fired wrongly
    or missed, and add them to the test file.
-6. **Later (optional).** Opt-in autocorrect for high-confidence cases;
-   approach 2 as a re-ranker; correcting the previous word for verb-first
-   order.
+6. **Later (optional).** Approach 2 as a re-ranker; correcting the
+   previous word for verb-first order.
 
-## Open questions for the user
-- Suggestion only (v1 default) or autocorrect too?
-- Is there a style that should never be "corrected" (e.g. deliberately
-  masculine plural for mixed or general groups)?
+## Open questions
+None blocking. The slang list starts small and grows from on-phone use.
