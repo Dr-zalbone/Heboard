@@ -66,7 +66,7 @@ class HebrewDictionary(private val engine: HebrewEngine, locale: Locale) : Dicti
 
     companion object {
         private const val TAG = "HebrewDictionary"
-        private const val ASSET = "hebrew/lexicon.trie.gz"
+        private const val ASSET = "hebrew/lexicon.bin"
         private const val MAX_SUGGESTIONS = 8
         private const val VALID_SCORE = 1_500_000
         /** Edit cost at which confidence reaches 0 (one plain non-adjacent substitution is 1.0). */

@@ -1,5 +1,6 @@
 """Export the engine lexicon (Hspell + corpus supplement) as a binary trie
-for the Android app: app/src/main/assets/hebrew/lexicon.trie.gz
+for the Android app: app/src/main/assets/hebrew/lexicon.bin (gzip data; no .gz
+extension because the Android packager handles .gz assets specially)
 
 Format (big-endian, gzip-compressed):
   magic "HEB1", int32 nodeCount, then per-node arrays in BFS order:
@@ -20,7 +21,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 from engine import Engine  # noqa: E402
 
-OUT = ROOT / "app" / "src" / "main" / "assets" / "hebrew" / "lexicon.trie.gz"
+OUT = ROOT / "app" / "src" / "main" / "assets" / "hebrew" / "lexicon.bin"
 
 
 def main():

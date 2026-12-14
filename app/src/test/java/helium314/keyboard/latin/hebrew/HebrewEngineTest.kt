@@ -11,7 +11,7 @@ import java.io.File
 class HebrewEngineTest {
     companion object {
         val engine: HebrewEngine by lazy {
-            HebrewEngine(File("src/main/assets/hebrew/lexicon.trie.gz").inputStream().use { HebrewLexicon.load(it) })
+            HebrewEngine(File("src/main/assets/hebrew/lexicon.bin").inputStream().use { HebrewLexicon.load(it) })
         }
     }
 
