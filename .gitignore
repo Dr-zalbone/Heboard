@@ -1,20 +1,22 @@
 *.iml
+.idea
 .gradle
-/local.properties
-/.idea/caches
-/.idea/libraries
-/.idea/modules.xml
-/.idea/workspace.xml
-/.idea/navEditor.xml
-/.idea/assetWizardSettings.xml
-.DS_Store
-/build
-/captures
-.externalNativeBuild
-.cxx
+.kotlin
 local.properties
+.DS_Store
+Gemfile
+build
+app/build
+app/release
+app/.cxx
+app/.attach_*
+fastlane/Appfile
+tools/*.txt
+*.patch
+*.diff
+*.sh
 
-# engine prototype: downloaded and generated data
+# Heboard engine prototype: downloaded and generated data
 /third_party/
 /data/
 __pycache__/
