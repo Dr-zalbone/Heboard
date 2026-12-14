@@ -21,3 +21,4 @@ tools/*.txt
 /data/
 __pycache__/
 .pytest_cache/
+/release/
