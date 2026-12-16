@@ -3,6 +3,7 @@
 Outputs (git-ignored):
   data/lexicon.tsv  word<TAB>prefix_mask   (Hspell, ~341k words)
   data/freq.tsv     word<TAB>count         (OpenSubtitles 2018, count >= MIN_COUNT)
+  data/morph.tsv    word<TAB>lexeme<TAB>tags  (Hspell -d descriptions, one line per reading)
 
 Needs perl (Git for Windows ships one), curl-free: uses urllib.
 Run: python tools/build_data.py
@@ -20,6 +21,10 @@ DATA = ROOT / "data"
 HSPELL_URL = "http://hspell.ivrix.org.il/hspell-1.4.tar.gz"
 FREQ_URL = "https://raw.githubusercontent.com/hermitdave/FrequencyWords/master/content/2018/he/he_full.txt"
 MIN_COUNT = 2
+
+# Inflection files whose lines carry morphological descriptions.
+MORPH_HIFS = ["milot.hif", "nouns.hif", "verbs.hif", "shemp.hif", "biza-nouns.hif",
+              "biza-verbs.hif", "extrawords.hif"]
 
 HIFS = ["milot.hif", "extrawords.hif", "biza-verbs.hif", "biza-nouns.hif",
         "nouns.hif", "verbs.hif", "shemp.hif"]
@@ -62,6 +67,33 @@ def build_lexicon() -> None:
     print(f"lexicon.tsv: {len(lines)} words")
 
 
+def build_morph() -> None:
+    """Keep Hspell's per-form descriptions (e.g. "פ,הווה,רבים,נ").
+    Forms of one lexeme sit in one block between "-----" lines; the lexeme id
+    is <file>:<block>, so siblings of a form share an id."""
+    src = THIRD / "hspell-1.4"
+    n = 0
+    with open(DATA / "morph.tsv", "w", encoding="utf-8", newline="\n") as out:
+        for name in MORPH_HIFS:
+            block = 0
+            text = (src / name).read_bytes().decode("iso-8859-8")
+            for line in text.splitlines():
+                line = line.strip()
+                if line.startswith("---"):
+                    block += 1
+                    continue
+                if not line or line.startswith("#"):
+                    continue
+                word, _, tags = line.partition(" ")
+                if not tags.strip():
+                    if name != "milot.hif":
+                        continue  # bare word, no description
+                    tags = "-"  # function word (particle, pronoun, preposition)
+                out.write(f"{word}\t{name.removesuffix('.hif')}:{block}\t{tags}\n")
+                n += 1
+    print(f"morph.tsv: {n} readings")
+
+
 def build_freq() -> None:
     raw = download(FREQ_URL, THIRD / "he_full.txt")
     n = 0
@@ -81,4 +113,5 @@ if __name__ == "__main__":
     THIRD.mkdir(exist_ok=True)
     DATA.mkdir(exist_ok=True)
     build_lexicon()
+    build_morph()
     build_freq()

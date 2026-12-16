@@ -1,0 +1,46 @@
+# Shared agreement test cases (Python prototype and the future Kotlin port).
+# Columns: context<TAB>word<TAB>expected fix (empty = must not fire)<TAB>tier<TAB>status<TAB>note
+# context: the preceding words, space-separated (may be empty).
+# tier: auto = applied on space; suggest = offered only; empty when no fix.
+# status: ok = must pass; gap = known gap, reported but not failing.
+context	word	fix	tier	status	note
+# --- noun -> present verb / adjective (gender, number) ---
+הבנות	משחקים	משחקות	auto	ok	fem pl subject
+הילדים	משחקות	משחקים	auto	ok	masc pl subject
+הבנות לא	משחקים	משחקות	auto	ok	skip-list word between
+הבית	הגדולה	הגדול	auto	ok	keeps the definite he
+הבנות	המשחקים	המשחקות	auto	ok	relative he on participle
+התלמידות	גדולים	גדולות	auto	ok	predicate adjective
+ילדות	גדולים	גדולות	suggest	gap	ranked by frequency, picks גדולה; ילדות: girls or childhood, number ambiguous
+בנות	גדולים	גדולות	suggest	ok	indefinite, could be construct
+# --- pronoun -> verb (person, gender, number) ---
+היא	הלכתי	הלכה	suggest	ok	הלכתי is also a noun (my halacha) and an adjective
+הם	הלך	הלכו	auto	ok	past plural
+אנחנו	ילכו	נלך	auto	ok	future
+היא	גדול	גדולה	suggest	ok	גדול is also a noun: nominal sentence possible
+אני	הולכים	הולך	suggest	ok	אני: masc or fem, two forms
+את	הולך	הולכת	suggest	ok	את is also the object marker
+# --- must stay quiet (or only suggest) ---
+הבנות	משחקות			ok	agrees
+הבנות	יפות			ok	agrees
+אנחנו	משחקות			ok	אנחנו takes both genders
+אני	הולכת			ok	agrees
+הם	הלכו			ok	agrees
+הבית	גדול			ok	agrees
+	משחקים			ok	no context
+הבנים והבנות	משחקים			ok	coordinated subject (ו on controller)
+הבנות אוהבות	משחקים			ok	previous word is a verb: object noun
+לבנות	משחקים			ok	controller inside a prepositional phrase
+עם הבנות	משחקים			ok	preposition before controller; impersonal plural
+את הבנות	מכירים			ok	fronted object
+הבנות	שראיתי			ok	relative clause has its own subject
+הבנות	במשחקים			ok	current word is a prepositional phrase
+הבנות	ללכת			ok	infinitive
+הוא	מורה			ok	nominal sentence
+היא	ילדה			ok	nominal sentence
+ספר	גדולה			ok	ספר is also a verb (counted)
+הבנות	יאללה			ok	slang, no morphology
+הבנות	סבבה			ok	slang, no morphology
+הבנות.	משחקים			ok	sentence boundary
+היא	חברתי	חברה	suggest	ok	she is my friend: never autocorrect
+הבנות	מספרים	מספרות	auto	ok	the מ+ספרים parse is ignored after a subject

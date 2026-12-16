@@ -1,6 +1,6 @@
 # Plan: sentence-level agreement correction (gender / number / person)
 
-Status: **plan only, not started.**
+Status: **in progress.** Steps 1–2 done in Python (`engine/morph.py`, `engine/agreement.py`, `tests/agreement_cases.tsv`); step 3 measurement started (`tools/agreement_eval.py`), targets not met yet. See `duet.md`.
 
 ## Goal
 Correct agreement errors that span more than one word, e.g.
