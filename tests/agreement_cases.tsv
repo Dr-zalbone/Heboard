@@ -11,13 +11,13 @@ context	word	fix	tier	status	note
 הבית	הגדולה	הגדול	auto	ok	keeps the definite he
 הבנות	המשחקים	המשחקות	auto	ok	relative he on participle
 התלמידות	גדולים	גדולות	auto	ok	predicate adjective
-ילדות	גדולים	גדולות	suggest	gap	ranked by frequency, picks גדולה; ילדות: girls or childhood, number ambiguous
-בנות	גדולים	גדולות	suggest	ok	indefinite, could be construct
+ילדות	גדולים	גדולות	suggest	gap	indefinite + noun reading: quiet; ranked by frequency, picks גדולה; ילדות: girls or childhood, number ambiguous
+בנות	גדולים	גדולות	suggest	gap	indefinite + noun reading (גדולים = adults): quiet, like טרשת עורקים
 # --- pronoun -> verb (person, gender, number) ---
 היא	הלכתי	הלכה	suggest	ok	הלכתי is also a noun (my halacha) and an adjective
-הם	הלך	הלכו	auto	ok	past plural
+הם	הלך	הלכו	suggest	ok	הלך is also a noun (wayfarer): suggestion only
 אנחנו	ילכו	נלך	auto	ok	future
-היא	גדול	גדולה	suggest	ok	גדול is also a noun: nominal sentence possible
+היא	גדול	גדולה	suggest	ok	גדול is also a noun: suggestion only
 אני	הולכים	הולך	suggest	ok	אני: masc or fem, two forms
 את	הולך	הולכת	suggest	ok	את is also the object marker
 # --- must stay quiet (or only suggest) ---
@@ -44,3 +44,19 @@ context	word	fix	tier	status	note
 הבנות.	משחקים			ok	sentence boundary
 היא	חברתי	חברה	suggest	ok	she is my friend: never autocorrect
 הבנות	מספרים	מספרות	auto	ok	the מ+ספרים parse is ignored after a subject
+# --- added in round 2 ---
+הילד	משחקת	משחק	auto	ok	ה+ילד: the verb reading is impossible after the article
+הילדים	שמחות	שמחים	auto	ok	
+התלמידים	לומדות	לומדים	auto	ok	
+היא	אכלתי	אכלה	auto	ok	
+הן	ילך	ילכו	auto	ok	modern future plural for הן
+הן	יקראו			ok	modern future plural for הן is accepted
+הוא	אמרה	אמר	suggest	ok	אמרה is also a noun (a saying)
+את	השיר			ok	object marker + definite noun
+לגרור את	העם			ok	object marker after a verb
+טרשת	עורקים			ok	construct chain
+יו"ר	רשות			ok	abbreviation
+שירות התעסוקה	מציעה			ok	controller is a construct complement
+כן	מוצעות			ok	כן opens the clause
+השטח	מערבית			ok	adverb (west of)
+שנתיים	קודם			ok	adverb

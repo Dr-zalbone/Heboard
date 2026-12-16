@@ -52,6 +52,7 @@ def main(verbose: bool) -> None:
     n = 0
     fires = {"auto": [], "suggest": []}
     swaps = caught = restored = 0
+    by_tier = {"auto": 0, "suggest": 0}
     for text in sentences():
         n += 1
         toks = tokens(text)
@@ -84,6 +85,8 @@ def main(verbose: bool) -> None:
                     got = agr.check(ctx, bad)
                     caught += got is not None
                     restored += got is not None and got.word == word
+                    if got is not None and got.word == word:
+                        by_tier[got.tier] += 1
                     break
                 else:
                     continue
@@ -96,7 +99,8 @@ def main(verbose: bool) -> None:
         print(f"false alarms, {tier}: {k} (1 in {rate:.0f} sentences; target 1 in {target})")
     if swaps:
         print(f"recall on swapped forms: {swaps} swaps, caught {caught / swaps:.1%}, "
-              f"restored exactly {restored / swaps:.1%}")
+              f"restored exactly {restored / swaps:.1%} "
+              f"(auto {by_tier['auto'] / swaps:.1%}, suggest {by_tier['suggest'] / swaps:.1%})")
     if verbose:
         for tier in fires:
             print(f"\n--- {tier} ---")
