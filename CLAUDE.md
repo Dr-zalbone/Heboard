@@ -15,14 +15,19 @@
 - `python tools/build_data.py` מוריד את Hspell ורשימת שכיחויות ובונה את `data/` (לא נשמר ב-git; צריך perl).
 - `python -m pytest` מריץ את הבדיקות. `tests/cases.tsv` הוא סט הבדיקות המשותף גם לגרסת ה-Kotlin.
 - מבנה: `engine/prefixes.py` (טבלת תחיליות, העתק של genprefixes.pl), `engine/core.py` (פירוק ובדיקת תקינות), `engine/suggest.py` (הצעות ודירוג).
+- **התאמה במשפט** (מין, מספר וגוף): `engine/morph.py` (מורפולוגיה של Hspell מתוך `data/morph.tsv`), `engine/agreement.py` (החוקים), `engine/agreement_words.txt` (רשימות מילים שמשותפות ל-Kotlin וניתנות לעריכה). הבדיקות ב-`tests/agreement_cases.tsv`. מדידה: `python tools/agreement_eval.py [-v] [--dump]` על משפטי UD Hebrew שנמצאים ב-`third_party/ud/` (הפקודה להורדה כתובה ב-`duet.md`). היעדים: תיקון אוטומטי שגוי פחות מפעם ב-5,000 משפטים, והצעה שגויה פחות מפעם ב-1,000. אחרי כל שינוי בחוקים צריך להריץ את המדידה.
 
 ## אפליקציית האנדרואיד (פורק HeliBoard v4.2)
 - המנוע ב-Kotlin: `app/src/main/java/helium314/keyboard/latin/hebrew/` (פורט של ה-Python). הוא מחובר כמילון הראשי לעברית ב-`DictionaryFactory.createMainDictionaryCollection`.
-- המילון נארז כ-`app/src/main/assets/hebrew/lexicon.bin`, trie דחוס ב-gzip. הוא מיוצר על ידי `python tools/export_asset.py`, ואחרי כל שינוי בנתונים צריך להריץ את הסקריפט מחדש ולעשות commit. הסיומת היא לא `.gz`, כי ה-packager של אנדרואיד מטפל בקבצי gz באופן מיוחד והקובץ לא נמצא.
+- התאמה במשפט: `HebrewMorph.kt` ו-`HebrewAgreement.kt`, פורט מדויק של ה-Python. `HebrewAgreementTest` משווה את כל ההחלטות מול `third_party/agreement_parity.tsv` (נוצר ב-`--dump`). `HebrewDictionary` מקבל את ההקשר מ-`NgramContext`. בתיקון אוטומטי המילה המוקלדת לא מוחזרת, כי HeliBoard לא מתקן אוטומטית מילה תקינה שיש לה ציון גבוה.
+- המילון נארז כ-`app/src/main/assets/hebrew/lexicon.bin`, trie דחוס ב-gzip. לידו נמצאים `morph.bin` (מורפולוגיה) ו-`agreement_words.txt`. הוא מיוצר על ידי `python tools/export_asset.py`, ואחרי כל שינוי בנתונים צריך להריץ את הסקריפט מחדש ולעשות commit. הסיומת היא לא `.gz`, כי ה-packager של אנדרואיד מטפל בקבצי gz באופן מיוחד והקובץ לא נמצא.
 - בנייה: `./gradlew assembleDebug` מייצר `app/build/outputs/apk/debug/Heboard_*-debug.apk`. ה-applicationId הוא `io.github.drzalbone.heboard.debug`.
+- חתימה: בניות debug נחתמות במפתח `app/heboard-debug.keystore` שנמצא בריפו, כך שגרסה שנבנתה בבית, ב-CI או בענן מותקנת מעל הקודמת. alpha1 נחתמה במפתח אחר, ולכן צריך להסיר אותה פעם אחת.
+- גרסה: `versionName` ו-`versionCode` ב-`app/build.gradle.kts`. הערות גרסה נכתבות ב-`docs/releases/`.
 - בדיקות המנוע: `./gradlew :app:testDebugUnitTest --tests "helium314.keyboard.latin.hebrew.*"`. הן מריצות את `tests/cases.tsv`. שאר הבדיקות של HeliBoard (Robolectric) דורשות Java 21+, ולכן מריצים אותן עם `JAVA_HOME="/c/Program Files/Android/Android Studio/jbr"`.
 - CI: הקובץ `.github/workflows/build-debug-apk.yml` רץ על push ל-master ול-alpha ומעלה את ה-APK כ-artifact.
 - `gh` חייב להצביע על `Dr-zalbone/Heboard` (הוגדר עם `gh repo set-default`), כי יש remote בשם `upstream` שמצביע על HeliBoard.
+- **סשן ענן (Claude Code על הווב):** סביבת "Heboard" מתקינה Android SDK ב-`/opt/android-sdk`. אמולטור אין (אין KVM). מותר לדחוף רק לענף של הסשן: אי אפשר לדחוף tags או את `alpha`, ואי אפשר ליצור releases, אבל אפשר להפעיל את ה-workflow ב-`workflow_dispatch`. אם Maven Central מחזיר 429, יש עקיפה מקומית שמתוארת ב-`duet.md`. כדי להריץ Robolectric צריך `LC_ALL=C.UTF-8`.
 - בדיקה באמולטור: `Medium_Phone_API_37.0`. כדי שהמקלדת תופיע צריך `adb shell settings put secure show_ime_with_hard_keyboard 1`.
 
 ## הבעיה הטכנית המרכזית
@@ -42,7 +47,8 @@
 2. **סט בדיקות (בוצע):** קובץ מקרים (קלט → תוצאה צפויה) שישמש גם לגרסת ה-Kotlin.
 3. **פורק HeliBoard + CI (בוצע):** לוודא שהפרויקט נבנה ב-GitHub Actions ומפיק APK שמותקן ועובד, עוד לפני שינויים.
 4. **מימוש המנוע ב-Kotlin (בוצע):** לאתר בקוד של HeliBoard את נקודת החיבור של בדיקת האיות / ההצעות לעברית, ולחבר את המנוע החדש. המילון של Hspell נארז כ-asset בפורמט מהיר לטעינה (למשל trie בינארי).
-5. **בדיקה על הטלפון וכיול של הדירוג** (הבא בתור: גרסת alpha1 מוכנה).
+5. **בדיקה על הטלפון וכיול של הדירוג** (alpha1 נבדקה על הטלפון ועובדת).
+6. **התאמה במשפט** (בוצע ב-alpha2): `docs/superpowers/plans/2026-12-14-agreement-correction-plan.md`. הבא בתור: בדיקה על הטלפון ואיסוף מקרים שגויים.
 
 ## אחר כך (לא עכשיו)
 - **סלנג וכתיב אינטרנטי:** מילון תוספת ("חחח", "סבבה", "יאללה", קיצורים).

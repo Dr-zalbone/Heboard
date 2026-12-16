@@ -1,65 +1,90 @@
 # duet.md: סיכום הקשר להמשך עבודה
 
 > בקשת המשתמש: בסוף כל הודעה Claude מעדכן את הקובץ הזה ועושה `git push`.
-> עדכון אחרון: 2026-12-16, ענף `claude/gallant-hopper-zt4ujx`.
+> עדכון אחרון: 2026-12-16, ענף `claude/gallant-hopper-zt4ujx`. הגרסה האחרונה היא **alpha2** (commit `6546887`).
 
-## איפה אנחנו
-- שלבים 1 עד 4 ב-CLAUDE.md גמורים. האפליקציה מותקנת על הטלפון ועובדת "די טוב" (לפי המשתמש).
-- **סביבת הענן "Heboard"** (נוצרה בסשן הזה): מתירה גישה ל-`dl.google.com`, ויש בה setup script שמתקין את Android SDK
-  ב-`/opt/android-sdk` (platform 37, build-tools 37, NDK 28). הסקריפט עוד לא נבדק בסשן חדש.
-  - בענן אפשר לבנות APK (`./gradlew assembleDebug`, כ-2 דקות) ולהריץ את בדיקות המנוע ב-Kotlin: 4 בדיקות עוברות, כולל `cases.tsv`.
-  - **אמולטור אי אפשר** (אין KVM). את הבדיקה על המכשיר עושים בבית.
-  - Maven Central מחזיר 429 על JAR גדול של Robolectric (`nativeruntime-dist-compat`). זה עוקף מקומית בלבד
-    ב-`~/.gradle/init.d/central-mirror.gradle`, שמחריג את ה-JAR מבדיקות היחידה. בבדיקות העברית הוא לא נחוץ.
-    הקובץ לא נשמר בריפו, ובסשן חדש צריך ליצור אותו שוב אם ה-429 חוזר.
-- **התחלנו את תוכנית ההתאמה** (`docs/superpowers/plans/2026-12-14-agreement-correction-plan.md`):
-  - שלב 1 (נתונים) ✅: `tools/build_data.py` כותב עכשיו גם `data/morph.tsv` (מילה, lexeme, תגים; כ-484 אלף קריאות),
-    כולל מילות תפקוד מ-`milot.hif` (תג `-`).
-  - שלב 2 (חוקים) ✅: `engine/morph.py` (קריאות ואחים באותו lexeme) ו-`engine/agreement.py` (`Agreement.check(prev_words, word) -> Fix(word, tier)`).
-    מקרי בדיקה: `tests/agreement_cases.tsv`, מורץ על ידי `tests/test_agreement.py`.
-  - שלב 3 (מדידה) 🟡: `python tools/agreement_eval.py [-v]` מריץ על כ-11 אלף משפטים תקינים מ-UD Hebrew
-    (HTB ו-IAHLTwiki, מורדים ל-`third_party/ud/` שלא נשמר ב-git).
+## מה קרה בסשן הזה
+1. **תיקון התאמה במשפט** (מין, מספר וגוף) נבנה מקצה לקצה: חוקים ב-Python, פורט ל-Kotlin, וחיבור למקלדת.
+   מה הוא עושה: "הבנות משחקים" ← "משחקות", "הבית הגדולה" ← "הגדול", "היא אכלתי" ← "אכלה".
+2. **גרסת alpha2** נבנתה ועברה את כל הבדיקות. ה-APK נבנה ב-CI (ראו בהמשך איך מורידים).
+3. **מפתח debug משותף** (`app/heboard-debug.keystore`): מעכשיו בנייה מהבית, מה-CI או מהענן מותקנת מעל הגרסה הקודמת.
+   **צריך להסיר את alpha1 פעם אחת** לפני שמתקינים את alpha2.
 
-## מספרים נוכחיים (`tools/agreement_eval.py`)
-| | עכשיו | יעד |
+## איך להוריד ולהתקין את alpha2
+מהסשן הזה אי אפשר ליצור GitHub Release או לדחוף tag או את `alpha` (שגיאת 403, מדיניות הסשן). לכן:
+- **ה-APK:** ב-GitHub Actions, בהרצה של "Build debug APK" על הענף `claude/gallant-hopper-zt4ujx`:
+  https://github.com/Dr-zalbone/Heboard/actions/runs/49789450698, ושם artifact בשם `Heboard-debug` (zip שמכיל את ה-APK).
+  הוא נחתם באותו מפתח משותף.
+- **אם תרצו Release רשמי** כמו ב-alpha1, מהבית:
+  ```
+  git fetch origin claude/gallant-hopper-zt4ujx && git checkout claude/gallant-hopper-zt4ujx
+  git tag -a v4.2-heboard-alpha2 -m "Heboard alpha2" 6546887 && git push origin v4.2-heboard-alpha2
+  git push origin claude/gallant-hopper-zt4ujx:alpha        # fast-forward, אם רוצים לעדכן את alpha
+  gh release create v4.2-heboard-alpha2 --prerelease --title "Heboard alpha2" -F docs/releases/alpha2.md <path-to-apk>
+  ```
+  הערות הגרסה בעברית נמצאות ב-`docs/releases/alpha2.md`.
+
+## מה כדאי לבדוק על הטלפון
+- שתיקון ההתאמה **לא** קופץ במשפטים תקינים, וזה הכי חשוב. כל מקרה שגוי (הקשר, המילה, ומה קרה) נכנס ל-`tests/agreement_cases.tsv`.
+- שתיקון אוטומטי באמת קורה ב"הבנות משחקים␣". סיכון שלא נבדק: מילון היסטוריית המשתמש של HeliBoard עלול להחזיר את המילה
+  המוקלדת עם ציון גבוה ולחסום את התיקון. אם זה קורה, זה הכיוון לבדוק (`Suggest.shouldBeAutoCorrected`, הענף של
+  "typed word is valid and has good score").
+- זמן עלייה וזיכרון: נוסף `morph.bin` (כ-1.1 MB), ובזיכרון זה בערך 10 MB של מערכים.
+
+## המספרים (`python tools/agreement_eval.py`, כ-11 אלף משפטים מ-UD Hebrew)
+| | תוצאה | יעד מהתוכנית |
 |---|---|---|
-| התרעות שווא בדרגת auto | 1 ל-466 משפטים | 1 ל-5,000 |
-| התרעות שווא בדרגת suggest | 1 ל-109 | 1 ל-1,000 |
-| recall (צורה שהוחלפה בכוונה) | 70% נתפסו, 68% שוחזרו בדיוק | — |
+| תיקון אוטומטי שגוי | 1 ל-11,182 משפטים | 1 ל-5,000 |
+| הצעה שגויה | 1 ל-1,398 | 1 ל-1,000 |
+| צורה שהוחלפה בכוונה ושוחזרה | 63% (35% אוטומטית ו-28% כהצעה) | — |
 
-ההתקדמות לאורך הסשן: auto 1 ל-9, אחר כך 1 ל-67, 1 ל-386, ועכשיו 1 ל-466.
-הערה: הקורפוס הוא טקסט עיתונאי וויקיפדיה, שבו סדר פועל-נושא ומשפטים מורכבים נפוצים הרבה יותר מאשר בהקלדה בטלפון.
+Kotlin זהה ל-Python בכל 167,575 ההחלטות על הקורפוס (בדיקת `parityWithPython`). בדיקה אחת לוקחת כ-0.016 ms.
 
-## החלטות שהתקבלו בדרך (שונה או מדויק יותר מהתוכנית)
-- **קריאות שם עצם:** ב-Hspell כמעט לכל תואר ובינוני יש גם קריאה של שם עצם (גדולים, משחקים), ולכן הן לא חוסמות.
-  אחרי נושא לא מיודע הן מורידות את התיקון לדרגת suggest. אחרי כינוי גוף, שם עצם באותו מספר מוריד ל-suggest
-  (כדי ש"היא חברתי" לא יתוקן אוטומטית).
-- **שם עצם כנושא** שולט רק בבינוני ובתואר (כמו בתוכנית), כי פועל בעבר או בעתיד בא הרבה פעמים לפני הנושא.
-- **נושא חסום אם:** לפניו מילת תוכן (סמיכות "שירות התעסוקה", או מושא "תשמע יריות"), מילת יחס או כמות מרשימת `GOVERNORS`,
-  מספר, מילת זמן (השבוע, היום), תחילית ו' (צירוף) או תחילית יחס, או צורה עם כינוי קניין (רובם).
-- **הוא/היא/הם/הן אחרי מילת תוכן** נחשבים אוגד, ולא נושא.
-- **"את":** אחריה שם עצם, ולכן היא מילת המושא ולא כינוי. במקרה כזה לא מתקנים.
-- **רשימת סלנג** `SLANG` (סבבה, יאללה...) ורשימת `NOT_TARGETS` (פשוט, שלו, עצמו...) נמצאות כרגע בקוד.
-  לפי התוכנית הן צריכות לעבור ל-asset שנערך ידנית ומשותף ל-Kotlin.
-- **מקור Hspell:** האתר `hspell.ivrix.org.il` חסום בסביבת הענן. הקובץ הורד מ-
-  `http://archive.ubuntu.com/ubuntu/pool/universe/h/hspell/hspell_1.4.orig.tar.gz` (זהה) ונשמר
-  כ-`third_party/hspell-1.4.tar.gz`, ו-`build_data.py` מדלג על ההורדה אם הקובץ כבר קיים.
+## עיקרי החוקים (פירוט בקוד: `engine/agreement.py`)
+- **תיקון אוטומטי** רק אחרי כינוי גוף (חוץ מ"את") או שם עצם מיודע, כשאין שום קריאה של המילה שמתאימה ויש צורה אחת ברורה.
+- **שם עצם** שולט רק בבינוני ובתואר. פועל בעבר או בעתיד בא הרבה פעמים לפני הנושא.
+- **שקט כש:** לפני הנושא יש מילת תוכן (סמיכות או מושא), מילת יחס או כמות, מספר, תחילית ו' או תחילית יחס, צורה עם כינוי קניין, מילת זמן,
+  סלנג, קיצור עם גרשיים, או נושא לא מיודע שאחריו מילה עם קריאה של שם עצם ("טרשת עורקים").
+- **רק הצעה:** אחרי "את", ואחרי כינוי גוף כשלמילה יש גם קריאה של שם עצם ("הוא אמרה", "היא חברתי" = היא החברה שלי).
+- **"הן יקראו"** מתקבל (עתיד רבים בזכר, כמו בעברית של היום).
+- **רשימות המילים** נמצאות ב-`engine/agreement_words.txt`, ואפשר לערוך אותן. אחרי עריכה מריצים `python tools/export_asset.py`.
+- **פערים ידועים** (status `gap`): "בנות גדולים" ו"ילדות גדולים" (נושא לא מיודע + תואר עם קריאה של שם עצם), ו"היא הלכתי" שמקבל רק הצעה.
+
+## איפה הקוד
+- Python: `engine/morph.py`, `engine/agreement.py`, `engine/agreement_words.txt`, `tools/agreement_eval.py`, `tests/agreement_cases.tsv`.
+- Kotlin: `app/src/main/java/helium314/keyboard/latin/hebrew/HebrewMorph.kt`, `HebrewAgreement.kt`, והשינוי ב-`HebrewDictionary.kt`.
+- בדיקות Kotlin: `HebrewAgreementTest`, `HebrewDictionaryTest`, ו-3 מקרים בעברית ב-`SuggestTest` (Robolectric, מקצה לקצה דרך `shouldBeAutoCorrected`).
+- נכסים: `app/src/main/assets/hebrew/{lexicon.bin, morph.bin, agreement_words.txt}`, שמיוצרים ב-`tools/export_asset.py`.
+
+## סביבת הענן "Heboard"
+- מתירה גישה ל-`dl.google.com`. ה-setup script מתקין Android SDK ב-`/opt/android-sdk` (עוד לא נבדק בסשן חדש לגמרי).
+- אמולטור אין, כי אין KVM.
+- Maven Central מחזיר 429 על `nativeruntime-dist-compat` של Robolectric. העקיפה המקומית ב-`~/.gradle/init.d/central-mirror.gradle` מחריגה
+  את ה-JAR, ובלעדיו כל הבדיקות עדיין עוברות. הקובץ לא נשמר בריפו, ובסשן חדש צריך ליצור אותו שוב אם ה-429 חוזר.
+- להרצת Robolectric צריך `LC_ALL=C.UTF-8` (שמות של בדיקות עם תווים לא-ASCII).
+- הבדיקות המלאות של HeliBoard: 189 מתוך 196 עוברות. 5 נכשלות ב-XLinkTest (בודקות קישורים חיצוניים שחסומים בענן), ושתיים הן
+  `*Fails` (אימוג'י וקוריאנית) שנכשלות גם ב-HeliBoard עצמו.
 
 ## הצעדים הבאים
-1. להמשיך להוריד את התרעות השווא: `python tools/agreement_eval.py -v` מדפיס כל התרעה. דפוסים שנשארו:
-   נושא שהוא שם עצם בצורת רבים עם התאמה ביחיד (אלוהים), "כן מוצעות", ושם עצם בתחילת משפט שהוא בעצם מושא.
-2. לשקול להעביר את כל התיקונים של "שם עצם → פועל" לדרגת suggest, ולהשאיר auto רק לכינוי גוף → פועל, שהוא הרבה יותר בטוח.
-3. קורפוס שקרוב יותר להקלדה (משפטי OpenSubtitles) למדידה נוספת.
-4. אחר כך שלב 4: פורט ל-Kotlin (`HebrewAgreement.kt`, asset שני למורפולוגיה) וחיבור דרך `NgramContext`.
+1. **בדיקה על הטלפון** של alpha2, ואיסוף מקרים שגויים לקובץ הבדיקות.
+2. אם התיקון האוטומטי לא קופץ בגלל היסטוריית המשתמש, צריך לטפל בזה ב-`HebrewDictionary` או ב-`Suggest`.
+3. לשפר את recall: נושא לא מיודע ("בנות גדולים"), ושם עצם עם פועל בעבר כשסדר המילים נושא-פועל ("המורה אמרו").
+4. קורפוס שדומה יותר להקלדה בצ'אט (המדידה הנוכחית היא על עיתונות וויקיפדיה).
+5. מהתוכנית הכללית: סלנג, עברית באותיות לטיניות, ומילון אישי.
 
-## פקודות שימושיות
+## פקודות
 ```
-python tools/build_data.py          # Hspell + שכיחויות + morph.tsv  (צריך perl)
-python -m pytest -q                 # 99 passed, 3 xfailed
-python tools/agreement_eval.py -v   # מדידת התרעות שווא ו-recall (צריך third_party/ud/*.conllu)
+python tools/build_data.py            # Hspell + שכיחויות + morph.tsv (צריך perl; אם hspell.ivrix.org.il חסום, ראו למטה)
+python tools/export_asset.py          # lexicon.bin, morph.bin, agreement_words.txt
+python -m pytest -q                   # 113 passed, 4 xfailed
+python tools/agreement_eval.py -v     # מדידה (צריך third_party/ud/)
+python tools/agreement_eval.py --dump # third_party/agreement_parity.tsv, בשביל בדיקת ההתאמה ב-Kotlin
+./gradlew :app:testDebugUnitTest --tests "helium314.keyboard.latin.hebrew.*"
+./gradlew assembleDebug
 ```
-הורדת הקורפוס ל-`third_party/ud/`:
+מקור חלופי ל-Hspell: `http://archive.ubuntu.com/ubuntu/pool/universe/h/hspell/hspell_1.4.orig.tar.gz`, ולשמור אותו כ-`third_party/hspell-1.4.tar.gz`.
+הורדת הקורפוס:
 ```
-for r in UD_Hebrew-HTB:he_htb UD_Hebrew-IAHLTwiki:he_iahltwiki; do for s in train dev test; do
+mkdir -p third_party/ud && for r in UD_Hebrew-HTB:he_htb UD_Hebrew-IAHLTwiki:he_iahltwiki; do for s in train dev test; do
   curl -so third_party/ud/${r##*:}-$s.conllu https://raw.githubusercontent.com/UniversalDependencies/${r%%:*}/master/${r##*:}-ud-$s.conllu; done; done
 ```

@@ -1,6 +1,6 @@
 # Plan: sentence-level agreement correction (gender / number / person)
 
-Status: **in progress.** Steps 1–2 done in Python (`engine/morph.py`, `engine/agreement.py`, `tests/agreement_cases.tsv`); step 3 measurement started (`tools/agreement_eval.py`), targets not met yet. See `duet.md`.
+Status: **steps 1–4 done (alpha2).** Python rules + Kotlin port with full parity; corpus targets met (auto 1 in 11,182 sentences, suggest 1 in 1,398; 63% of swapped forms restored). Next: step 5, on the phone. See `duet.md`.
 
 ## Goal
 Correct agreement errors that span more than one word, e.g.
