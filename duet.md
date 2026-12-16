@@ -5,8 +5,13 @@
 
 ## איפה אנחנו
 - שלבים 1 עד 4 ב-CLAUDE.md גמורים. האפליקציה מותקנת על הטלפון ועובדת "די טוב" (לפי המשתמש).
-- בסביבת הענן אי אפשר להריץ אמולטור (אין KVM) ואין Android SDK, ולכן בדיקות אנדרואיד נעשות בבית או ב-CI.
-  אב-הטיפוס ב-Python רץ כאן במלואו.
+- **סביבת הענן "Heboard"** (נוצרה בסשן הזה): מתירה גישה ל-`dl.google.com`, ויש בה setup script שמתקין את Android SDK
+  ב-`/opt/android-sdk` (platform 37, build-tools 37, NDK 28). הסקריפט עוד לא נבדק בסשן חדש.
+  - בענן אפשר לבנות APK (`./gradlew assembleDebug`, כ-2 דקות) ולהריץ את בדיקות המנוע ב-Kotlin: 4 בדיקות עוברות, כולל `cases.tsv`.
+  - **אמולטור אי אפשר** (אין KVM). את הבדיקה על המכשיר עושים בבית.
+  - Maven Central מחזיר 429 על JAR גדול של Robolectric (`nativeruntime-dist-compat`). זה עוקף מקומית בלבד
+    ב-`~/.gradle/init.d/central-mirror.gradle`, שמחריג את ה-JAR מבדיקות היחידה. בבדיקות העברית הוא לא נחוץ.
+    הקובץ לא נשמר בריפו, ובסשן חדש צריך ליצור אותו שוב אם ה-429 חוזר.
 - **התחלנו את תוכנית ההתאמה** (`docs/superpowers/plans/2026-12-14-agreement-correction-plan.md`):
   - שלב 1 (נתונים) ✅: `tools/build_data.py` כותב עכשיו גם `data/morph.tsv` (מילה, lexeme, תגים; כ-484 אלף קריאות),
     כולל מילות תפקוד מ-`milot.hif` (תג `-`).
