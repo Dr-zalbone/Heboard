@@ -9,7 +9,9 @@
 Corpus: git-ignored third_party/ud/*.conllu (UD_Hebrew-HTB and
 UD_Hebrew-IAHLTwiki from github.com/UniversalDependencies, CC BY-NC-SA 4.0
 and CC BY-SA 4.0).
-Run: python tools/agreement_eval.py [-v]
+Run: python tools/agreement_eval.py [-v] [--dump]
+  --dump writes third_party/agreement_parity.tsv: every decision (context,
+  word, result), which HebrewAgreementTest compares with the Kotlin port.
 """
 import random
 import sys
@@ -21,6 +23,7 @@ from engine.agreement import Agreement, agrees  # noqa: E402
 from engine.morph import Morph  # noqa: E402
 
 UD = Path(__file__).resolve().parent.parent / "third_party" / "ud"
+DUMP = UD.parent / "agreement_parity.tsv"
 STRIP = "\"'()[]{}«»“”„-–—…"
 
 
@@ -46,8 +49,16 @@ def bare(t: str) -> str:
     return t.rstrip(".,!?;:")
 
 
-def main(verbose: bool) -> None:
+def main(verbose: bool, dump: bool) -> None:
     agr = Agreement(Engine.load(), Morph.load())
+    rows = []
+
+    def check(ctx, w):
+        fix = agr.check(ctx, w)
+        if dump:
+            rows.append(f"{' '.join(ctx[-3:])}\t{w}\t{fix.word + '/' + fix.tier if fix else 'none'}")
+        return fix
+
     rng = random.Random(1)
     n = 0
     fires = {"auto": [], "suggest": []}
@@ -61,7 +72,7 @@ def main(verbose: bool) -> None:
             if not word or not ("א" <= word[0] <= "ת"):
                 continue
             ctx = toks[:i]
-            fix = agr.check(ctx, word)
+            fix = check(ctx, word)
             if fix:
                 fires[fix.tier].append(f"{' '.join(ctx[-3:])} [{word} → {fix.word}]  ‖ {text}")
                 continue
@@ -82,7 +93,7 @@ def main(verbose: bool) -> None:
                         continue
                     bad = rng.choice(wrong)
                     swaps += 1
-                    got = agr.check(ctx, bad)
+                    got = check(ctx, bad)
                     caught += got is not None
                     restored += got is not None and got.word == word
                     if got is not None and got.word == word:
@@ -101,6 +112,9 @@ def main(verbose: bool) -> None:
         print(f"recall on swapped forms: {swaps} swaps, caught {caught / swaps:.1%}, "
               f"restored exactly {restored / swaps:.1%} "
               f"(auto {by_tier['auto'] / swaps:.1%}, suggest {by_tier['suggest'] / swaps:.1%})")
+    if dump:
+        DUMP.write_text("\n".join(rows) + "\n", encoding="utf-8")
+        print(f"wrote {len(rows)} decisions to {DUMP}")
     if verbose:
         for tier in fires:
             print(f"\n--- {tier} ---")
@@ -109,4 +123,4 @@ def main(verbose: bool) -> None:
 
 
 if __name__ == "__main__":
-    main("-v" in sys.argv)
+    main("-v" in sys.argv, "--dump" in sys.argv)

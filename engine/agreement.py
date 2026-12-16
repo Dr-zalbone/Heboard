@@ -6,57 +6,53 @@ check(prev_words, word) returns a Fix or None. It stays quiet whenever the
 context is ambiguous; a Fix is "auto" (applied on space) only when every
 condition in the plan holds, otherwise "suggest".
 """
+import math
 from dataclasses import dataclass
+from pathlib import Path
 
 from engine.core import Engine
 from engine.morph import Morph, Reading
 
+WORDS_FILE = Path(__file__).with_name("agreement_words.txt")
+
+
+def load_words(path: Path = WORDS_FILE) -> dict[str, set[str]]:
+    """Sections of agreement_words.txt (shared with the Kotlin port)."""
+    out: dict[str, set[str]] = {}
+    section = None
+    for line in path.read_text(encoding="utf-8").splitlines():
+        line = line.strip()
+        if not line or line.startswith("#"):
+            continue
+        if line.startswith("[") and line.endswith("]"):
+            section = out.setdefault(line[1:-1], set())
+        else:
+            section.add(line)
+    return out
+
+
+WORDS = load_words()
+
 # Words that may stand between the controller and the current word.
-SKIP = {"לא", "גם", "אמנם", "אכן", "כנראה", "לעולם", "שוב", "כבר", "עדיין",
-        "עוד", "רק", "תמיד", "באמת", "ממש", "אף", "פעם", "אולי", "בטח",
-        "בכלל", "די", "מאוד"}
+SKIP = WORDS["SKIP"]
 
 # A word right before the controller that makes it an object or a
 # prepositional complement ("עם הבנות משחקים" is impersonal and correct).
-GOVERNORS = {"את", "עם", "של", "על", "אל", "אחרי", "לפני", "בשביל", "בין",
-             "ליד", "אצל", "מול", "כמו", "בגלל", "עבור", "תחת", "מעל", "בלי",
-             "לגבי", "אחר", "מאז", "עד", "בתוך", "מתחת", "לעומת", "כלפי",
-             "נגד", "לקראת", "למען", "אודות", "כמה", "הרבה", "כל", "בכל",
-             "לכל", "מכל", "ככל", "רוב", "חלק", "אחד", "אחת", "מספר",
-             "לבין", "מבין", "מן", "יש", "אין", "על-ידי", "ע\"י", "לפי",
-             "בו", "בה", "בהם", "בהן", "לו", "לה", "להם", "להן", "ממנו",
-             "ממנה", "מהם", "מהן", "עליו", "עליה", "עליהם", "אליו", "אליה",
-             "אליהם", "אותו", "אותה", "אותם", "אותן"}
+GOVERNORS = WORDS["GOVERNORS"]
 
 # Words that look like nouns but are conjunctions or quantifiers when they
 # open a clause ("כן מוצעות", "אולם מתוארים"): never controllers.
-NOT_CONTROLLERS = {"כן", "לכן", "אולם", "אבל", "רבים", "רבות", "כולם", "כולן",
-                   "שניהם", "שתיהן", "אלה", "אלו", "זה", "זו", "זאת", "בת",
-                   "בן", "שבועיים", "שנתיים", "יומיים", "חודשיים", "שעתיים"}
+NOT_CONTROLLERS = WORDS["NOT_CONTROLLERS"]
 
 # Time words are adverbials, not subjects ("השבוע מתקיימת התחרות").
-TIME_WORDS = {"השבוע", "היום", "השנה", "הערב", "הבוקר", "הלילה", "החודש",
-              "העונה", "הפעם", "השעה", "אתמול", "מחר", "עכשיו", "כעת"}
+TIME_WORDS = WORDS["TIME_WORDS"]
 
 # Slang and informal words: never a controller, never corrected. Some are
-# also regular Hspell forms ("סבבה" = she went around). To become an
-# editable asset shared with the Kotlin port.
-SLANG = {"סבבה", "יאללה", "וואלה", "ואלה", "אחלה", "אחי", "אחותי", "כפרה",
-         "נשמה", "מאמי", "תותח", "תותחית", "סחתיין", "בכיף", "אש", "פצצה",
-         "חבל", "מלך", "מלכה", "גבר", "אחשלי", "דחילק", "חחח", "חחחח", "באסה",
-         "סתם", "בול", "פיקס", "חלאס", "יעני", "בקטנה", "בגדול", "על הפנים"}
+# also regular Hspell forms ("סבבה" = she went around).
+SLANG = WORDS["SLANG"]
 
 # Adjectives mostly used as adverbs or particles: never corrected.
-NOT_TARGETS = {"פשוט", "ישר", "בדיוק", "קצת", "יחד", "ביחד", "לבד", "מהר",
-               "לאט", "חזק", "קרוב", "רחוק", "יותר", "פחות", "מעט", "כמעט",
-               "אחר", "אחרת", "שונה", "טוב", "רע", "נכון", "ברור", "חשוב",
-               "אפשר", "מותר", "אסור", "צריך", "כדאי", "שווה", "קשה", "קל",
-               "עצמו", "עצמה", "עצמם", "עצמן", "עצמי", "עצמך", "עצמנו",
-               "שלו", "שלה", "שלהם", "שלהן", "שלי", "שלך", "שלנו", "שלכם",
-               "ודאי", "בוודאי", "לפי", "קודם", "מאוחר", "מוקדם", "אבל",
-               "פעם", "חייב", "חייבת", "חייבים", "חייבות", "מוכרח",
-               "מוכרחה", "מוכרחים", "מוכרחות", "בדו", "מערבית", "מזרחית",
-               "צפונית", "דרומית"}
+NOT_TARGETS = WORDS["NOT_TARGETS"]
 
 # Pronoun controllers: (person, gender, number); gender None = either.
 PRONOUNS = {
@@ -77,9 +73,14 @@ CONTROLLER_PREFIXES = {"", "ה", "ש", "שה", "כש", "כשה"}
 NOUN_TARGET_PREFIXES = {"", "ה"}
 PRONOUN_TARGET_PREFIXES = {""}
 
-# The most frequent agreeing form must be this many times more frequent
-# than the next one for an automatic fix.
-DOMINANCE = 10
+# For an automatic fix the most frequent agreeing form must be 10 times
+# more frequent than the next one: 20 units of log_freq.
+DOMINANCE = 20
+
+
+def log_freq(count: int) -> int:
+    """Frequency as stored in the app's lexicon asset: 20*log10(1+count)."""
+    return min(255, round(20 * math.log10(1 + count)))
 
 END_PUNCT = ".!?;:,"
 
@@ -270,16 +271,18 @@ class Agreement:
         cands: dict[str, int] = {}
         for prefix, r in targets:
             for sib, s in self.morph.siblings(r):
-                if any(agrees(f, s) for f in ctrl_feats):
+                # Only real lexicon words (Hspell also lists internal forms
+                # like "Lאבד"); the app's asset has only these.
+                if sib in self.engine.lexicon and any(agrees(f, s) for f in ctrl_feats):
                     surface = _with_prefix(prefix, sib)
                     if surface != word:
-                        freq = self.engine.freq.get(surface) or self.engine.freq.get(sib, 0)
-                        cands[surface] = max(cands.get(surface, 0), freq)
+                        cands[surface] = max(cands.get(surface, -1), log_freq(self.engine.freq.get(sib, 0)))
         if not cands:
             return None
-        ranked = sorted(cands.items(), key=lambda kv: -kv[1])
+        # Highest frequency first; ties broken alphabetically (same as Kotlin).
+        ranked = sorted(cands.items(), key=lambda kv: (-kv[1], kv[0]))
         best, best_freq = ranked[0]
-        dominant = len(ranked) == 1 or best_freq >= DOMINANCE * max(1, ranked[1][1])
+        dominant = len(ranked) == 1 or best_freq - ranked[1][1] >= DOMINANCE
         safe_ctrl = (kind == "pronoun" and not c[3]) or (kind == "noun" and definite)
         auto = safe_ctrl and not demote and len(ctrl_feats) == 1 and dominant
         return Fix(best, "auto" if auto else "suggest")

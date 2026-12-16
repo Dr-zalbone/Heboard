@@ -19,6 +19,9 @@ import helium314.keyboard.latin.common.Constants
 import helium314.keyboard.latin.common.InputPointers
 import helium314.keyboard.latin.common.StringUtils
 import helium314.keyboard.latin.dictionary.Dictionary
+import helium314.keyboard.latin.hebrew.HebrewAgreementTest
+import helium314.keyboard.latin.hebrew.HebrewDictionary
+import helium314.keyboard.latin.hebrew.HebrewEngineTest
 import helium314.keyboard.latin.settings.Settings
 import helium314.keyboard.latin.settings.SettingsValuesForSuggestion
 import helium314.keyboard.latin.utils.SuggestionResults
@@ -629,6 +632,35 @@ class SuggestTest {
             putBoolean(Settings.PREF_MORE_AUTO_CORRECTION, true)
         }
         suggest.setAutoCorrectionThreshold(Settings.getValues().mAutoCorrectionThreshold)
+    }
+
+    // ---- Hebrew agreement: HebrewDictionary's real output through the decision above ----
+    private fun hebrew(typed: String, prev: String): List<SuggestedWordInfo> =
+        HebrewDictionary(HebrewEngineTest.engine, HebrewAgreementTest.agreement, Locale("he")).getSuggestions(
+            ComposedData(InputPointers(16), false, typed), NgramContext(NgramContext.WordInfo(prev)),
+            0L, SettingsValuesForSuggestion(false, false), 0, 1f, null
+        )
+
+    @Test fun `Hebrew agreement fix autocorrects a valid word`() {
+        val he = Locale("he")
+        for (confidence in listOf(confidenceModest, confidenceAggressive, confidenceVeryAggressive)) {
+            val out = hebrew("משחקים", "הבנות")
+            assertEquals("משחקות", out.first().mWord)
+            assert(shouldBeAutoCorrected("משחקים", out, null, null, he, confidence).last())
+        }
+    }
+
+    @Test fun `Hebrew agreement suggestion does not autocorrect`() {
+        val he = Locale("he")
+        val out = hebrew("הולך", "את") // את is also the object marker: suggestion only
+        assertEquals(listOf("הולך", "הולכת"), out.take(2).map { it.mWord })
+        assert(!shouldBeAutoCorrected("הולך", out, null, null, he, confidenceVeryAggressive).last())
+    }
+
+    @Test fun `Hebrew agreeing word is not autocorrected`() {
+        val he = Locale("he")
+        val out = hebrew("משחקות", "הבנות")
+        assert(!shouldBeAutoCorrected("משחקות", out, null, null, he, confidenceVeryAggressive).last())
     }
 
     private fun shouldBeAutoCorrected(word: String, // typed word

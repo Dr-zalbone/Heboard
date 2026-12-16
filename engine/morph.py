@@ -78,3 +78,25 @@ class Morph:
         """Forms of r's lexeme with the same frame (differ only in agreement)."""
         fr = r.frame()
         return [(w, s) for w, s in self.lexemes[r.lexeme] if s.frame() == fr]
+
+
+# ---- compact encoding for the app asset (decoded by HebrewMorph.kt) -------
+# bits 0-1 pos, 2-3 gender, 4-5 number, 6-7 person, 8-10 tense,
+# 11 construct, 12 proper, 13-17 suffix (index into SUFFIXES, 0 = none)
+POS_CODES = ["noun", "adj", "verb", "func"]
+GENDER_CODES = [None, "m", "f"]
+NUMBER_CODES = [None, "s", "p"]
+TENSE_CODES = [None, "present", "past", "future", "inf", "imper"]
+SUFFIXES = [None] + [f"{k}/{p}" for k in ("של", "כינוי") for p in
+                     ("אני", "אנחנו", "אנו", "אתה", "את", "אתם", "אתן", "הוא", "היא", "הם", "הן")]
+
+
+def encode(r: Reading) -> int:
+    return (POS_CODES.index(r.pos)
+            | GENDER_CODES.index(r.gender) << 2
+            | NUMBER_CODES.index(r.number) << 4
+            | (r.person or 0) << 6
+            | TENSE_CODES.index(r.tense) << 8
+            | int(r.construct) << 11
+            | int(r.proper) << 12
+            | SUFFIXES.index(r.suffix) << 13)

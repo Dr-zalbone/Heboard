@@ -20,8 +20,16 @@ import kotlin.math.min
  * (score / 1e6 * (1 - editDistance / length)) above the user's threshold,
  * so the top correction's score is chosen to make its normalized score equal
  * our confidence.
+ *
+ * A valid word that disagrees with the previous words ("הבנות משחקים") gets
+ * an agreement fix from [HebrewAgreement]: an automatic one replaces the
+ * typed word in the results (HeliBoard does not autocorrect away from a
+ * valid typed word with a good score), a suggestion-only one comes right
+ * after it.
  */
-class HebrewDictionary(private val engine: HebrewEngine, locale: Locale) : Dictionary(TYPE_MAIN, locale) {
+class HebrewDictionary(
+    private val engine: HebrewEngine, private val agreement: HebrewAgreement?, locale: Locale
+) : Dictionary(TYPE_MAIN, locale) {
 
     override fun getSuggestions(
         composedData: ComposedData, ngramContext: NgramContext, proximityInfoHandle: Long,
@@ -32,10 +40,22 @@ class HebrewDictionary(private val engine: HebrewEngine, locale: Locale) : Dicti
         val typed = composedData.mTypedWord
         if (composedData.mIsBatchMode || typed.isEmpty() || typed.none { HebrewEngine.isHebrew(it) }) return out
         val valid = engine.isValid(typed)
-        if (valid) out += info(typed, VALID_SCORE, SuggestedWordInfo.KIND_CORRECTION or SuggestedWordInfo.KIND_FLAG_EXACT_MATCH)
+        var lastScore = if (valid) VALID_SCORE else Int.MAX_VALUE
+        val fix = if (valid) agreementFix(ngramContext, typed) else null
+        if (fix != null && fix.auto && autoWeight(typed, fix.word) > 0f) {
+            // Leave the typed word out so HeliBoard may autocorrect away from it.
+            lastScore = (1_000_000f / autoWeight(typed, fix.word)).toInt()
+            out += info(fix.word, lastScore, SuggestedWordInfo.KIND_CORRECTION
+                    or SuggestedWordInfo.KIND_FLAG_APPROPRIATE_FOR_AUTO_CORRECTION)
+        } else {
+            if (valid) out += info(typed, VALID_SCORE, SuggestedWordInfo.KIND_CORRECTION or SuggestedWordInfo.KIND_FLAG_EXACT_MATCH)
+            if (fix != null) {
+                lastScore = VALID_SCORE - 1
+                out += info(fix.word, lastScore, SuggestedWordInfo.KIND_CORRECTION)
+            }
+        }
 
         val cands = engine.suggest(typed, MAX_SUGGESTIONS)
-        var lastScore = if (valid) VALID_SCORE else Int.MAX_VALUE
         cands.forEachIndexed { i, c ->
             if (valid && !c.isCompletion) return@forEachIndexed // never offer to "fix" a valid word
             var kind = if (c.isCompletion) SuggestedWordInfo.KIND_COMPLETION else SuggestedWordInfo.KIND_CORRECTION
@@ -57,6 +77,23 @@ class HebrewDictionary(private val engine: HebrewEngine, locale: Locale) : Dicti
         return out
     }
 
+    private fun agreementFix(ngramContext: NgramContext, typed: String): HebrewAgreement.Fix? {
+        val a = agreement ?: return null
+        // Oldest word first; a sentence start or an empty slot cuts the context.
+        val prev = ArrayList<String>(3)
+        for (n in ngramContext.prevWordCount downTo 1) {
+            val w = ngramContext.getNthPrevWord(n)
+            if (w.isNullOrEmpty() || ngramContext.isNthPrevWordBeginningOfSentence(n)) prev.clear()
+            else prev += w.toString()
+        }
+        return try {
+            a.check(prev, typed)
+        } catch (e: Exception) {
+            Log.e(TAG, "agreement check failed", e)
+            null
+        }
+    }
+
     private fun info(word: String, score: Int, kind: Int) = SuggestedWordInfo(
         word, "", score, kind, this, SuggestedWordInfo.NOT_AN_INDEX, SuggestedWordInfo.NOT_A_CONFIDENCE
     )
@@ -67,6 +104,8 @@ class HebrewDictionary(private val engine: HebrewEngine, locale: Locale) : Dicti
     companion object {
         private const val TAG = "HebrewDictionary"
         private const val ASSET = "hebrew/lexicon.bin"
+        private const val MORPH_ASSET = "hebrew/morph.bin"
+        private const val WORDS_ASSET = "hebrew/agreement_words.txt"
         private const val MAX_SUGGESTIONS = 8
         private const val VALID_SCORE = 1_500_000
         /** Edit cost at which confidence reaches 0 (one plain non-adjacent substitution is 1.0). */
@@ -74,6 +113,7 @@ class HebrewDictionary(private val engine: HebrewEngine, locale: Locale) : Dicti
         private const val AMBIGUOUS_MARGIN = 0.15f
 
         @Volatile private var engine: HebrewEngine? = null
+        @Volatile private var agreement: HebrewAgreement? = null
 
         fun isHebrew(locale: Locale) = locale.language == "he" || locale.language == "iw"
 
@@ -84,14 +124,31 @@ class HebrewDictionary(private val engine: HebrewEngine, locale: Locale) : Dicti
                     val t = System.currentTimeMillis()
                     HebrewEngine(context.assets.open(ASSET).use { HebrewLexicon.load(it) }).also {
                         Log.i(TAG, "loaded ${it.lexicon.nodeCount} nodes in ${System.currentTimeMillis() - t} ms")
+                        agreement = loadAgreement(context, it)
                     }
                 } catch (e: Exception) {
                     Log.e(TAG, "could not load Hebrew lexicon", e)
                     null
                 }.also { engine = it }
             } ?: return null
-            return HebrewDictionary(e, locale)
+            return HebrewDictionary(e, agreement, locale)
         }
+
+        /** Agreement checker; null (feature off) if its assets can't be loaded. */
+        private fun loadAgreement(context: Context, e: HebrewEngine): HebrewAgreement? = try {
+            val t = System.currentTimeMillis()
+            val morph = context.assets.open(MORPH_ASSET).use { HebrewMorph.load(it, e.lexicon) }
+            val words = context.assets.open(WORDS_ASSET).bufferedReader().useLines { HebrewAgreement.parseWords(it.toList().asSequence()) }
+            HebrewAgreement(e, morph, words).also {
+                Log.i(TAG, "loaded agreement data in ${System.currentTimeMillis() - t} ms")
+            }
+        } catch (ex: Exception) {
+            Log.e(TAG, "could not load Hebrew agreement data", ex)
+            null
+        }
+
+        /** HeliBoard's normalized-score weight; a fix needs > 0 to autocorrect. */
+        fun autoWeight(typed: String, fix: String) = 1f - damerau(typed, fix).toFloat() / fix.length
 
         /** Plain Damerau-Levenshtein (OSA) distance, matching what HeliBoard's native code uses. */
         fun damerau(a: String, b: String): Int {
