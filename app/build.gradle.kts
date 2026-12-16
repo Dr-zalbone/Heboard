@@ -13,13 +13,24 @@ android {
         applicationId = "io.github.drzalbone.heboard"
         minSdk = 21
         targetSdk = 37
-        versionCode = 4201
-        versionName = "4.2-heboard-alpha1"
+        versionCode = 4202
+        versionName = "4.2-heboard-alpha2"
         ndk {
             abiFilters.clear()
             abiFilters.addAll(listOf("armeabi-v7a", "arm64-v8a", "x86", "x86_64"))
         }
         proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+    }
+
+    signingConfigs {
+        // Heboard: one shared debug key in the repo, so debug APKs built anywhere
+        // (home, CI, cloud sessions) install over each other. Debug only.
+        getByName("debug") {
+            storeFile = file("heboard-debug.keystore")
+            storePassword = "android"
+            keyAlias = "androiddebugkey"
+            keyPassword = "android"
+        }
     }
 
     buildTypes {
