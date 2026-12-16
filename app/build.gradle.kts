@@ -13,8 +13,8 @@ android {
         applicationId = "io.github.drzalbone.heboard"
         minSdk = 21
         targetSdk = 37
-        versionCode = 4202
-        versionName = "4.2-heboard-alpha2"
+        versionCode = 4203
+        versionName = "4.2-heboard-alpha3"
         ndk {
             abiFilters.clear()
             abiFilters.addAll(listOf("armeabi-v7a", "arm64-v8a", "x86", "x86_64"))

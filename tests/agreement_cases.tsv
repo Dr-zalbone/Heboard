@@ -60,3 +60,5 @@ context	word	fix	tier	status	note
 כן	מוצעות			ok	כן opens the clause
 השטח	מערבית			ok	adverb (west of)
 שנתיים	קודם			ok	adverb
+מתקן. הבנות	משחקים	משחקות	auto	ok	after a sentence end the controller opens a clause (seen on the phone)
+כותב הבנות	משחקים			ok	verb before the controller: verb-subject order or a missed period; the next word is rarely the predicate (allowing it: auto false alarms 1/11182 -> 1/1398)
