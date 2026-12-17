@@ -1,7 +1,7 @@
 # duet.md: סיכום הקשר להמשך עבודה
 
 > בקשת המשתמש: בסוף כל הודעה Claude מעדכן את הקובץ הזה ועושה `git push`.
-> עדכון אחרון: 2026-12-16, ענף `claude/gallant-hopper-zt4ujx`. הגרסה האחרונה היא **alpha3** (commit `adbff1a`).
+> עדכון אחרון: 2026-12-17, ענף `claude/gallant-hopper-zt4ujx`. הגרסה האחרונה היא **alpha3** (commit `adbff1a`).
 
 ## מה קרה בסשן הזה
 1. **תיקון התאמה במשפט** (מין, מספר וגוף) נבנה מקצה לקצה: חוקים ב-Python, פורט ל-Kotlin, וחיבור למקלדת.
@@ -60,7 +60,7 @@ Kotlin זהה ל-Python בכל 167,575 ההחלטות על הקורפוס (בד�
 ## איפה הקוד
 - Python: `engine/morph.py`, `engine/agreement.py`, `engine/agreement_words.txt`, `tools/agreement_eval.py`, `tests/agreement_cases.tsv`.
 - Kotlin: `app/src/main/java/helium314/keyboard/latin/hebrew/HebrewMorph.kt`, `HebrewAgreement.kt`, והשינוי ב-`HebrewDictionary.kt`.
-- בדיקות Kotlin: `HebrewAgreementTest`, `HebrewDictionaryTest`, ו-3 מקרים בעברית ב-`SuggestTest` (Robolectric, מקצה לקצה דרך `shouldBeAutoCorrected`).
+- בדיקות Kotlin: `HebrewAgreementTest`, `HebrewDictionaryTest`, ו-3 מקרים בעברית ב-`SuggestTest` (Robolectric, מקצה לקצה דרך `shouldBeAutoCorrected`), ו-`HebrewSpellCheckerTest` (בודק האיות של המערכת).
 - נכסים: `app/src/main/assets/hebrew/{lexicon.bin, morph.bin, agreement_words.txt}`, שמיוצרים ב-`tools/export_asset.py`.
 
 ## סביבת הענן "Heboard"
@@ -83,7 +83,7 @@ Kotlin זהה ל-Python בכל 167,575 ההחלטות על הקורפוס (בד�
 ```
 python tools/build_data.py            # Hspell + שכיחויות + morph.tsv (צריך perl; אם hspell.ivrix.org.il חסום, ראו למטה)
 python tools/export_asset.py          # lexicon.bin, morph.bin, agreement_words.txt
-python -m pytest -q                   # 113 passed, 4 xfailed
+python -m pytest -q                   # 115 passed, 4 xfailed
 python tools/agreement_eval.py -v     # מדידה (צריך third_party/ud/)
 python tools/agreement_eval.py --dump # third_party/agreement_parity.tsv, בשביל בדיקת ההתאמה ב-Kotlin
 ./gradlew :app:testDebugUnitTest --tests "helium314.keyboard.latin.hebrew.*"
