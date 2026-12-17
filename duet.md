@@ -1,7 +1,7 @@
 # duet.md: סיכום הקשר להמשך עבודה
 
 > בקשת המשתמש: בסוף כל הודעה Claude מעדכן את הקובץ הזה ועושה `git push`.
-> עדכון אחרון: 2026-12-17, ענף `claude/gallant-hopper-zt4ujx`. הגרסה האחרונה היא **alpha4** (commit `4a90b88`).
+> עדכון אחרון: 2026-12-17, ענף `claude/gallant-hopper-zt4ujx`. הגרסה האחרונה היא **alpha5** (commit `92d958e`).
 
 ## מה קרה בסשן הזה
 1. **תיקון התאמה במשפט** (מין, מספר וגוף) נבנה מקצה לקצה: חוקים ב-Python, פורט ל-Kotlin, וחיבור למקלדת.
@@ -26,19 +26,28 @@
    - **היסטוריית המשתמש לא חוסמת את התיקון האוטומטי.** זה נבדק בבדיקה חדשה ב-`SuggestTest`, וגם בסרטון.
    - **מה נוסה ובוטל:** פועל בעבר אחרי נושא שיש לפניו מילת תפקוד ("אז הילד אמרה"): הוסיף הצעה שגויה אחת ולא שיפר את השחזור.
      גם הורדה של כל המילה להצעה כשיש לה קריאה בעבר פגעה בתיקון האוטומטי של "היא אכלתי". התיקון: מורידים להצעה רק כשכל המטרות הן בעבר, ורק עם נושא שהוא שם עצם.
-5. **`android_development.md`** (2026-12-17): סיכום מה שלמדנו על פיתוח אנדרואיד, בדיקות בלי אמולטור, אמולטור, חתימה, CI,
+5. **alpha5, "המורה אמרו":**
+   - **הסיבה שזה לא עבד:** "המורה" נפסל כנושא. ל-Hspell יש עליו קריאות של פועל (בינוני) ושל צורת קניין ("מור" + שלה).
+   - **התיקון בנושא (`_controller`):**
+     - בינוני אחרי ה' הידיעה נחשב שם עצם.
+     - צורת קניין אחרי ה' הידיעה היא בלתי אפשרית (`_impossible_after_article`).
+     - קריאה של שם פרטי לצד קריאה של שם עצם רגיל ("השופטים" = ספר שופטים) לא נחשבת כשיש ה' הידיעה.
+   - **`Fix.also`:** כשהנושא עמום (מורה: גבר או אישה), מוצעת גם הצורה השנייה. ברצועה: אמרו | אמר | אמרה.
+     בפורמט של ה-dump זה נראה כך: `word/tier+also`.
+   - "הפועל" ו"מכבי" נוספו ל-NOT_CONTROLLERS, אחרי ש"הפועל רעננה" יצר תיקון אוטומטי שגוי.
+6. **`android_development.md`** (2026-12-17): סיכום מה שלמדנו על פיתוח אנדרואיד, בדיקות בלי אמולטור, אמולטור, חתימה, CI,
    ואיך להתחיל אפליקציה חדשה בצורה שנוחה ל-Claude.
 
-## איך להוריד ולהתקין את alpha4
-- **ה-APK:** https://github.com/Dr-zalbone/Heboard/actions/runs/50140027456, ושם artifact בשם `Heboard-debug`
-  (zip עם ה-APK; צריך להיות מחוברים ל-GitHub). מתקינים מעל alpha3 או alpha2 **כעדכון רגיל**.
-  ה-APK נבנה גם בענן ונבדק: חתימה `8e4794…4dde`, versionCode 4204.
+## איך להוריד ולהתקין את alpha5
+- **ה-APK:** https://github.com/Dr-zalbone/Heboard/actions/runs/50143675417, ושם artifact בשם `Heboard-debug`
+  (zip עם ה-APK; צריך להיות מחוברים ל-GitHub). מתקינים מעל alpha2 עד alpha4 **כעדכון רגיל**.
+  ה-APK נבנה גם בענן ונבדק: חתימה `8e4794…4dde`, versionCode 4205.
 - אי אפשר ליצור Release או tag מהסשן (403). אם רוצים Release, מהבית:
   ```
   git fetch origin claude/gallant-hopper-zt4ujx && git checkout claude/gallant-hopper-zt4ujx
-  git tag -a v4.2-heboard-alpha4 -m "Heboard alpha4" 4a90b88 && git push origin v4.2-heboard-alpha4
+  git tag -a v4.2-heboard-alpha5 -m "Heboard alpha5" 4a90b88 && git push origin v4.2-heboard-alpha5
   git push origin claude/gallant-hopper-zt4ujx:alpha
-  gh release create v4.2-heboard-alpha4 --prerelease --title "Heboard alpha4" -F docs/releases/alpha4.md <path-to-apk>
+  gh release create v4.2-heboard-alpha5 --prerelease --title "Heboard alpha5" -F docs/releases/alpha5.md <path-to-apk>
   ```
 - alpha1 נחתמה במפתח אחר. אם היא עדיין מותקנת, צריך להסיר אותה פעם אחת.
 
@@ -53,9 +62,9 @@
 |---|---|---|
 | תיקון אוטומטי שגוי | 1 ל-11,182 משפטים | 1 ל-5,000 |
 | הצעה שגויה | 1 ל-1,242 | 1 ל-1,000 |
-| צורה שהוחלפה בכוונה ושוחזרה | 79% (35% אוטומטית ו-44% כהצעה; ב-alpha3 זה היה 63%) | — |
+| צורה שהוחלפה בכוונה ושוחזרה | 80% מתוך 1,451 (35% אוטומטית ו-45% כהצעה; ב-alpha3 זה היה 63% מתוך 1,314) | — |
 
-Kotlin זהה ל-Python בכל 167,572 ההחלטות על הקורפוס (בדיקת `parityWithPython`). בדיקה אחת לוקחת כ-0.016 ms.
+Kotlin זהה ל-Python בכל 167,712 ההחלטות על הקורפוס (בדיקת `parityWithPython`). בדיקה אחת לוקחת כ-0.016 ms.
 
 ## עיקרי החוקים (פירוט בקוד: `engine/agreement.py`)
 - **תיקון אוטומטי** רק אחרי כינוי גוף (חוץ מ"את") או שם עצם מיודע, כשאין שום קריאה של המילה שמתאימה ויש צורה אחת ברורה.
@@ -83,11 +92,10 @@ Kotlin זהה ל-Python בכל 167,572 ההחלטות על הקורפוס (בד�
   `*Fails` (אימוג'י וקוריאנית) שנכשלות גם ב-HeliBoard עצמו.
 
 ## הצעדים הבאים
-1. **בדיקה על הטלפון** של alpha4: לבחור את בודק האיות של Heboard, ולבדוק את ההצעות החדשות לעבר. לאסוף מקרים שגויים ל-`tests/agreement_cases.tsv`.
+1. **בדיקה על הטלפון** של alpha5: לבחור את בודק האיות של Heboard, ולבדוק את ההצעות החדשות (עבר, ושתי הצורות ב"המורה אמרו"). לאסוף מקרים שגויים ל-`tests/agreement_cases.tsv`.
 2. **recall:**
    - נושא לא מיודע ("בנות גדולים").
-   - "המורה אמרו" עדיין לא נתפס: למילה "מורה" יש גם קריאה של פועל (מורה = מצביע/מורה ל-), והנושא נפסל.
-     כיוון אפשרי: לקבל נושא כשקריאת הפועל שלו נדירה (לפי שכיחות או לפי רשימה).
+   - נושא עם מילה לפניו ("אז הילד אמרה") לא נבדק בעבר. מילת תפקוד לפני הנושא לא שיפרה את המדידה.
 3. **שמות עצם בשני המינים:** להרחיב את `[DUAL_GENDER]` לפי מקרים מהטלפון.
 4. קורפוס שדומה יותר להקלדה בצ'אט (המדידה הנוכחית היא על עיתונות וויקיפדיה).
 5. מהתוכנית הכללית: סלנג, עברית באותיות לטיניות, ומילון אישי.
@@ -96,7 +104,7 @@ Kotlin זהה ל-Python בכל 167,572 ההחלטות על הקורפוס (בד�
 ```
 python tools/build_data.py            # Hspell + שכיחויות + morph.tsv (צריך perl; אם hspell.ivrix.org.il חסום, ראו למטה)
 python tools/export_asset.py          # lexicon.bin, morph.bin, agreement_words.txt
-python -m pytest -q                   # 123 passed, 4 xfailed
+python -m pytest -q                   # 127 passed, 4 xfailed
 python tools/agreement_eval.py -v     # מדידה (צריך third_party/ud/)
 python tools/agreement_eval.py --dump # third_party/agreement_parity.tsv, בשביל בדיקת ההתאמה ב-Kotlin
 ./gradlew :app:testDebugUnitTest --tests "helium314.keyboard.latin.hebrew.*"
