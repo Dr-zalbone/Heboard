@@ -1,7 +1,7 @@
 # duet.md: סיכום הקשר להמשך עבודה
 
 > בקשת המשתמש: בסוף כל הודעה Claude מעדכן את הקובץ הזה ועושה `git push`.
-> עדכון אחרון: 2026-12-17, ענף `claude/gallant-hopper-zt4ujx`. הגרסה האחרונה היא **alpha3** (commit `adbff1a`).
+> עדכון אחרון: 2026-12-17, ענף `claude/gallant-hopper-zt4ujx`. הגרסה האחרונה היא **alpha4** (commit `4a90b88`).
 
 ## מה קרה בסשן הזה
 1. **תיקון התאמה במשפט** (מין, מספר וגוף) נבנה מקצה לקצה: חוקים ב-Python, פורט ל-Kotlin, וחיבור למקלדת.
@@ -18,37 +18,44 @@
      ניסיתי לאפשר את זה, ומספר התיקונים האוטומטיים השגויים עלה מ-1 ל-8 (1 ל-1,398 משפטים, כשהיעד הוא 1 ל-5,000), אז השינוי בוטל.
      שני המקרים נוספו ל-`tests/agreement_cases.tsv`.
 
-4. **`android_development.md`** (2026-12-17): סיכום מה שלמדנו על פיתוח אנדרואיד, בדיקות בלי אמולטור, אמולטור, חתימה, CI,
+4. **alpha4, המשך התוכנית:**
+   - **פועל בעבר אחרי נושא שפותח משפט** ("התלמידים אמרה" ← הצעה "אמרו"). התנאים: הנושא מיודע לפי השכיחות,
+     ואין שום מילה לפניו (לא אחרי מילת תפקוד: זה לא שיפר את המדידה, והוסיף שגיאה). זו הצעה בלבד.
+     הנוסף ל-`engine/agreement.py`: הדגל `opens` ב-`_controller` ו-`likely_definite`.
+   - **`[DUAL_GENDER]`** ב-`agreement_words.txt`: שמות עצם בשני המינים שב-Hspell רשומים במין אחד (רוח, שמש, דרך, סכין...).
+   - **היסטוריית המשתמש לא חוסמת את התיקון האוטומטי.** זה נבדק בבדיקה חדשה ב-`SuggestTest`, וגם בסרטון.
+   - **מה נוסה ובוטל:** פועל בעבר אחרי נושא שיש לפניו מילת תפקוד ("אז הילד אמרה"): הוסיף הצעה שגויה אחת ולא שיפר את השחזור.
+     גם הורדה של כל המילה להצעה כשיש לה קריאה בעבר פגעה בתיקון האוטומטי של "היא אכלתי". התיקון: מורידים להצעה רק כשכל המטרות הן בעבר, ורק עם נושא שהוא שם עצם.
+5. **`android_development.md`** (2026-12-17): סיכום מה שלמדנו על פיתוח אנדרואיד, בדיקות בלי אמולטור, אמולטור, חתימה, CI,
    ואיך להתחיל אפליקציה חדשה בצורה שנוחה ל-Claude.
 
-## איך להוריד ולהתקין את alpha3
-- **ה-APK:** https://github.com/Dr-zalbone/Heboard/actions/runs/49795216403, ושם artifact בשם `Heboard-debug`
-  (קובץ zip עם ה-APK; צריך להיות מחוברים ל-GitHub). מתקינים מעל alpha2 **כעדכון רגיל**, באותו מפתח חתימה.
-  ה-APK נבנה גם בענן ונבדק: חתימה `8e4794…4dde`, versionCode 4203.
+## איך להוריד ולהתקין את alpha4
+- **ה-APK:** https://github.com/Dr-zalbone/Heboard/actions/runs/50140027456, ושם artifact בשם `Heboard-debug`
+  (zip עם ה-APK; צריך להיות מחוברים ל-GitHub). מתקינים מעל alpha3 או alpha2 **כעדכון רגיל**.
+  ה-APK נבנה גם בענן ונבדק: חתימה `8e4794…4dde`, versionCode 4204.
 - אי אפשר ליצור Release או tag מהסשן (403). אם רוצים Release, מהבית:
   ```
   git fetch origin claude/gallant-hopper-zt4ujx && git checkout claude/gallant-hopper-zt4ujx
-  git tag -a v4.2-heboard-alpha3 -m "Heboard alpha3" adbff1a && git push origin v4.2-heboard-alpha3
+  git tag -a v4.2-heboard-alpha4 -m "Heboard alpha4" 4a90b88 && git push origin v4.2-heboard-alpha4
   git push origin claude/gallant-hopper-zt4ujx:alpha
-  gh release create v4.2-heboard-alpha3 --prerelease --title "Heboard alpha3" -F docs/releases/alpha3.md <path-to-apk>
+  gh release create v4.2-heboard-alpha4 --prerelease --title "Heboard alpha4" -F docs/releases/alpha4.md <path-to-apk>
   ```
 - alpha1 נחתמה במפתח אחר. אם היא עדיין מותקנת, צריך להסיר אותה פעם אחת.
 
 ## מה כדאי לבדוק על הטלפון
 - שתיקון ההתאמה **לא** קופץ במשפטים תקינים, וזה הכי חשוב. כל מקרה שגוי (הקשר, המילה, ומה קרה) נכנס ל-`tests/agreement_cases.tsv`.
-- שתיקון אוטומטי באמת קורה ב"הבנות משחקים␣". סיכון שלא נבדק: מילון היסטוריית המשתמש של HeliBoard עלול להחזיר את המילה
-  המוקלדת עם ציון גבוה ולחסום את התיקון. אם זה קורה, זה הכיוון לבדוק (`Suggest.shouldBeAutoCorrected`, הענף של
-  "typed word is valid and has good score").
+- שבחירת בודק האיות של Heboard מעלימה את הקו האדום ממילים תקינות.
+- שההצעות החדשות לעבר ("התלמידים אמרה" ← "אמרו" ברצועת ההצעות) מופיעות ולא מפריעות.
 - זמן עלייה וזיכרון: נוסף `morph.bin` (כ-1.1 MB), ובזיכרון זה בערך 10 MB של מערכים.
 
 ## המספרים (`python tools/agreement_eval.py`, כ-11 אלף משפטים מ-UD Hebrew)
 | | תוצאה | יעד מהתוכנית |
 |---|---|---|
 | תיקון אוטומטי שגוי | 1 ל-11,182 משפטים | 1 ל-5,000 |
-| הצעה שגויה | 1 ל-1,398 | 1 ל-1,000 |
-| צורה שהוחלפה בכוונה ושוחזרה | 63% (35% אוטומטית ו-28% כהצעה) | — |
+| הצעה שגויה | 1 ל-1,242 | 1 ל-1,000 |
+| צורה שהוחלפה בכוונה ושוחזרה | 79% (35% אוטומטית ו-44% כהצעה; ב-alpha3 זה היה 63%) | — |
 
-Kotlin זהה ל-Python בכל 167,575 ההחלטות על הקורפוס (בדיקת `parityWithPython`). בדיקה אחת לוקחת כ-0.016 ms.
+Kotlin זהה ל-Python בכל 167,572 ההחלטות על הקורפוס (בדיקת `parityWithPython`). בדיקה אחת לוקחת כ-0.016 ms.
 
 ## עיקרי החוקים (פירוט בקוד: `engine/agreement.py`)
 - **תיקון אוטומטי** רק אחרי כינוי גוף (חוץ מ"את") או שם עצם מיודע, כשאין שום קריאה של המילה שמתאימה ויש צורה אחת ברורה.
@@ -76,9 +83,12 @@ Kotlin זהה ל-Python בכל 167,575 ההחלטות על הקורפוס (בד�
   `*Fails` (אימוג'י וקוריאנית) שנכשלות גם ב-HeliBoard עצמו.
 
 ## הצעדים הבאים
-1. **בדיקה על הטלפון** של alpha3: לבחור את בודק האיות של Heboard, ולוודא שהקו האדום נעלם ממילים תקינות. לאסוף מקרים שגויים לקובץ הבדיקות.
-2. אם התיקון האוטומטי לא קופץ בגלל היסטוריית המשתמש, צריך לטפל בזה ב-`HebrewDictionary` או ב-`Suggest`.
-3. לשפר את recall: נושא לא מיודע ("בנות גדולים"), ושם עצם עם פועל בעבר כשסדר המילים נושא-פועל ("המורה אמרו").
+1. **בדיקה על הטלפון** של alpha4: לבחור את בודק האיות של Heboard, ולבדוק את ההצעות החדשות לעבר. לאסוף מקרים שגויים ל-`tests/agreement_cases.tsv`.
+2. **recall:**
+   - נושא לא מיודע ("בנות גדולים").
+   - "המורה אמרו" עדיין לא נתפס: למילה "מורה" יש גם קריאה של פועל (מורה = מצביע/מורה ל-), והנושא נפסל.
+     כיוון אפשרי: לקבל נושא כשקריאת הפועל שלו נדירה (לפי שכיחות או לפי רשימה).
+3. **שמות עצם בשני המינים:** להרחיב את `[DUAL_GENDER]` לפי מקרים מהטלפון.
 4. קורפוס שדומה יותר להקלדה בצ'אט (המדידה הנוכחית היא על עיתונות וויקיפדיה).
 5. מהתוכנית הכללית: סלנג, עברית באותיות לטיניות, ומילון אישי.
 
@@ -86,7 +96,7 @@ Kotlin זהה ל-Python בכל 167,575 ההחלטות על הקורפוס (בד�
 ```
 python tools/build_data.py            # Hspell + שכיחויות + morph.tsv (צריך perl; אם hspell.ivrix.org.il חסום, ראו למטה)
 python tools/export_asset.py          # lexicon.bin, morph.bin, agreement_words.txt
-python -m pytest -q                   # 115 passed, 4 xfailed
+python -m pytest -q                   # 123 passed, 4 xfailed
 python tools/agreement_eval.py -v     # מדידה (צריך third_party/ud/)
 python tools/agreement_eval.py --dump # third_party/agreement_parity.tsv, בשביל בדיקת ההתאמה ב-Kotlin
 ./gradlew :app:testDebugUnitTest --tests "helium314.keyboard.latin.hebrew.*"
