@@ -9,6 +9,7 @@ import helium314.keyboard.latin.hebrew.HebrewMorph.Companion.INF
 import helium314.keyboard.latin.hebrew.HebrewMorph.Companion.MASC
 import helium314.keyboard.latin.hebrew.HebrewMorph.Companion.NOUN
 import helium314.keyboard.latin.hebrew.HebrewMorph.Companion.PLUR
+import helium314.keyboard.latin.hebrew.HebrewMorph.Companion.PAST
 import helium314.keyboard.latin.hebrew.HebrewMorph.Companion.PRESENT
 import helium314.keyboard.latin.hebrew.HebrewMorph.Companion.SING
 import helium314.keyboard.latin.hebrew.HebrewMorph.Companion.VERB
@@ -27,7 +28,11 @@ class HebrewAgreement(private val engine: HebrewEngine, private val morph: Hebre
     /** Agreement features; 0 = either. */
     private data class Feats(val person: Int, val gender: Int, val number: Int)
 
-    private class Controller(val feats: List<Feats>, val pronoun: Boolean, val definite: Boolean, val ambiguousPronoun: Boolean)
+    private class Controller(
+        val feats: List<Feats>, val pronoun: Boolean, val definite: Boolean, val ambiguousPronoun: Boolean,
+        /** Likely-definite noun subject opening the clause: a past verb after it is its predicate. */
+        val opens: Boolean = false,
+    )
 
     private val skip = words["SKIP"].orEmpty()
     private val governors = words["GOVERNORS"].orEmpty()
@@ -35,6 +40,7 @@ class HebrewAgreement(private val engine: HebrewEngine, private val morph: Hebre
     private val timeWords = words["TIME_WORDS"].orEmpty()
     private val slang = words["SLANG"].orEmpty()
     private val notTargets = words["NOT_TARGETS"].orEmpty()
+    private val dualGender = words["DUAL_GENDER"].orEmpty()
 
     // ---- controller -------------------------------------------------------
 
@@ -69,12 +75,23 @@ class HebrewAgreement(private val engine: HebrewEngine, private val morph: Hebre
                 if (r.pos == VERB || r.pos == FUNC || r.proper || r.suffix != 0) return null
                 if (r.construct) continue
                 if (r.pos == NOUN) hasNoun = true
-                feats += Feats(3, r.gender, r.number)
+                if (base in dualGender) {
+                    feats += Feats(3, MASC, r.number)
+                    feats += Feats(3, FEM, r.number)
+                } else {
+                    feats += Feats(3, r.gender, r.number)
+                }
             }
         }
         if (!hasNoun || feats.isEmpty()) return null
-        return Controller(feats.toList(), false, definite, false)
+        // The article parse must be the likely one: "הבנות" is ה+בנות more often
+        // than הבנות (understandings), but "השלכות" is not ה+שלכות.
+        val defFreq = splits.filter { it.first.endsWith('ה') }.maxOfOrNull { freq(it.second) } ?: -1
+        val bareFreq = splits.filterNot { it.first.endsWith('ה') }.maxOfOrNull { freq(it.second) } ?: -1
+        return Controller(feats.toList(), false, definite, false, before == null && defFreq > bareFreq)
     }
+
+    private fun freq(w: String): Int = morph.lexicon.find(w).let { if (it < 0) 0 else morph.lexicon.freqOf(it) }
 
     private fun isContent(w: String): Boolean {
         val splits = engine.analyze(w)
@@ -121,13 +138,15 @@ class HebrewAgreement(private val engine: HebrewEngine, private val morph: Hebre
                 if (r.construct) continue
                 if (r.pos == VERB && !c.pronoun && r.tense != PRESENT) {
                     if (c.feats.any { agrees(it, r) }) return null
-                    continue
+                    if (!(c.opens && r.tense == PAST)) continue
                 }
                 if (c.feats.any { agrees(it, r) }) return null
                 targets += prefix to r
             }
         }
         if (targets.isEmpty()) return null
+        // Past after an opening subject: suggestion only.
+        if (!c.pronoun && targets.all { it.second.pos == VERB && it.second.tense == PAST }) demote = true
 
         val cands = HashMap<String, Int>()
         for ((prefix, r) in targets) {

@@ -249,3 +249,18 @@
 שלך
 שלכם
 שלנו
+נטו
+
+[DUAL_GENDER]
+# Nouns used with both genders; Hspell lists one. Base form, no prefix.
+רוח
+שמש
+דרך
+סכין
+לשון
+מחנה
+כוס
+שדה
+חלון
+ארון
+גן

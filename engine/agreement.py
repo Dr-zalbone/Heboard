@@ -54,6 +54,9 @@ SLANG = WORDS["SLANG"]
 # Adjectives mostly used as adverbs or particles: never corrected.
 NOT_TARGETS = WORDS["NOT_TARGETS"]
 
+# Nouns of both genders that Hspell lists with one (רוח, שמש, דרך).
+DUAL_GENDER = WORDS["DUAL_GENDER"]
+
 # Pronoun controllers: (person, gender, number); gender None = either.
 PRONOUNS = {
     "אני": (1, None, "s"), "אנחנו": (1, None, "p"), "אנו": (1, None, "p"),
@@ -159,13 +162,18 @@ class Agreement:
         if before and self._is_content(before):
             return None
         if ctrl in PRONOUNS:
-            return [PRONOUNS[ctrl]], "pronoun", False, ctrl in AMBIGUOUS_PRONOUNS
+            return [PRONOUNS[ctrl]], "pronoun", False, ctrl in AMBIGUOUS_PRONOUNS, False
         splits = self.engine.analyze(ctrl)
         # Strict here: any parse as a prepositional phrase ("לבנות" = ל+בנות)
         # or a coordination ("והבנות") means it may not be the subject.
         if not splits or any(p not in CONTROLLER_PREFIXES for p, _ in splits):
             return None
         feats, definite, has_noun = set(), False, False
+        # The article parse must be the likely one: "הבנות" is ה+בנות more
+        # often than הבנות (understandings), but "השלכות" is not ה+שלכות.
+        def_freq = max((log_freq(self.engine.freq.get(b, 0)) for p, b in splits if p.endswith("ה")), default=-1)
+        bare_freq = max((log_freq(self.engine.freq.get(b, 0)) for p, b in splits if not p.endswith("ה")), default=-1)
+        likely_definite = def_freq > bare_freq
         for prefix, base in splits:
             readings = self.morph.readings.get(base)
             if not readings:
@@ -181,10 +189,16 @@ class Agreement:
                 if r.construct:
                     continue
                 has_noun |= r.pos == "noun"
-                feats.add((3, r.gender, r.number))
+                if base in DUAL_GENDER:
+                    feats.update({(3, "m", r.number), (3, "f", r.number)})
+                else:
+                    feats.add((3, r.gender, r.number))
         if not has_noun or not feats:
             return None
-        return sorted(feats, key=str), "noun", definite, False
+        # A definite subject at the start of a clause: a past verb right after
+        # it is its predicate ("המורה אמרו" -> אמרה). Suggestion only.
+        opens = before is None and likely_definite
+        return sorted(feats, key=str), "noun", definite, False, opens
 
     def _is_content(self, w: str) -> bool:
         """True unless every parse of w is a known function word. Unknown
@@ -204,7 +218,7 @@ class Agreement:
         c = self._controller(prev_words)
         if c is None:
             return None
-        ctrl_feats, kind, definite, demote = c
+        ctrl_feats, kind, definite, demote, opens = c
         allowed = PRONOUN_TARGET_PREFIXES if kind == "pronoun" else NOUN_TARGET_PREFIXES
 
         if word in SLANG or word in NOT_TARGETS or '"' in word:
@@ -261,12 +275,15 @@ class Agreement:
                 if r.pos == "verb" and kind == "noun" and r.tense != "present":
                     if any(agrees(f, r) for f in ctrl_feats):
                         return None  # "האלבום זכה": the past reading fits
-                    continue
+                    if not (opens and r.tense == "past"):
+                        continue
                 if any(agrees(f, r) for f in ctrl_feats):
                     return None  # some reading already agrees
                 targets.append((prefix, r))
         if not targets:
             return None
+        if kind == "noun" and all(r.pos == "verb" and r.tense == "past" for _, r in targets):
+            demote = True  # past after an opening subject: suggestion only
 
         cands: dict[str, int] = {}
         for prefix, r in targets:

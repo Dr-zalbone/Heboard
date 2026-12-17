@@ -663,6 +663,21 @@ class SuggestTest {
         assert(!shouldBeAutoCorrected("משחקות", out, null, null, he, confidenceVeryAggressive).last())
     }
 
+    @Test fun `Hebrew agreement fix survives user history knowing the typed word`() {
+        // The user history dictionary returns the typed word (typed before) with a high score,
+        // plus other completions. The typed word gets a source dict, so only the score path
+        // can allow autocorrect; the fix must still win.
+        val he = Locale("he")
+        val history = listOf(
+            suggestion("משחקים", 2_000_000, he), // exact matches usually score ~1.5M
+            suggestion("משחקי", 1_000_000, he),
+        )
+        for (confidence in listOf(confidenceModest, confidenceAggressive, confidenceVeryAggressive)) {
+            val out = (hebrew("משחקים", "הבנות") + history).sortedByDescending { it.mScore }
+            assert(shouldBeAutoCorrected("משחקים", out, null, null, he, confidence).last())
+        }
+    }
+
     private fun shouldBeAutoCorrected(word: String, // typed word
                               suggestions: List<SuggestedWordInfo>, // suggestions ordered by score, including suggestion for typed word if in dictionary
                               firstSuggestionForEmpty: SuggestedWordInfo?, // first suggestion if typed word would be empty (null if none)
