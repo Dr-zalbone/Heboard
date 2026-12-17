@@ -96,6 +96,9 @@ DEMOTE_DEFINITE_NOUN_READING = False
 class Fix:
     word: str
     tier: str  # "auto" | "suggest"
+    # A suggestion for another reading of an ambiguous controller ("המורה":
+    # a man or a woman -> אמר and אמרה). Only with tier "suggest".
+    also: str | None = None
 
 
 def agrees(ctrl: tuple, r: Reading) -> bool:
@@ -124,7 +127,10 @@ def _usable(splits, allowed):
 def _impossible_after_article(prefix: str, r: Reading) -> bool:
     """After the article ה a verb can only be a present participle
     ("הילד": ה+ילד is the child, not ה + "gave birth")."""
-    return prefix.endswith("ה") and r.pos == "verb" and r.tense != "present"
+    if not prefix.endswith("ה"):
+        return False
+    # Nor a possessive form ("המורה" is not ה + "her myrrh").
+    return (r.pos == "verb" and r.tense != "present") or r.suffix is not None
 
 
 class Agreement:
@@ -179,8 +185,18 @@ class Agreement:
             if not readings:
                 return None  # no morphology (corpus word, particle, slang)
             definite |= prefix.endswith("ה")
+            common = any(not r.proper for r in readings)
             for r in readings:
                 if _impossible_after_article(prefix, r):
+                    continue
+                # A name that is also a common noun, with the article, is
+                # the common noun ("השופטים": not the book of Judges).
+                if r.proper and common and prefix.endswith("ה"):
+                    continue
+                # A participle after the article is nominal ("המורה" = the
+                # one who teaches) and agrees like a noun.
+                if r.pos == "verb" and prefix.endswith("ה") and not r.proper and not r.suffix:
+                    feats.add((3, r.gender, r.number))
                     continue
                 # Verbs, names, function words, possessive forms ("רובם",
                 # "אמנם" = their artist) are not safe subjects.
@@ -286,6 +302,7 @@ class Agreement:
             demote = True  # past after an opening subject: suggestion only
 
         cands: dict[str, int] = {}
+        fits: dict[str, set] = {}  # which controller features each candidate agrees with
         for prefix, r in targets:
             for sib, s in self.morph.siblings(r):
                 # Only real lexicon words (Hspell also lists internal forms
@@ -294,6 +311,7 @@ class Agreement:
                     surface = _with_prefix(prefix, sib)
                     if surface != word:
                         cands[surface] = max(cands.get(surface, -1), log_freq(self.engine.freq.get(sib, 0)))
+                        fits.setdefault(surface, set()).update(f for f in ctrl_feats if agrees(f, s))
         if not cands:
             return None
         # Highest frequency first; ties broken alphabetically (same as Kotlin).
@@ -302,4 +320,8 @@ class Agreement:
         dominant = len(ranked) == 1 or best_freq - ranked[1][1] >= DOMINANCE
         safe_ctrl = (kind == "pronoun" and not c[3]) or (kind == "noun" and definite)
         auto = safe_ctrl and not demote and len(ctrl_feats) == 1 and dominant
-        return Fix(best, "auto" if auto else "suggest")
+        if auto:
+            return Fix(best, "auto")
+        # The best form for a controller reading the first one doesn't cover.
+        also = next((w for w, _ in ranked[1:] if not fits[w] <= fits[best]), None)
+        return Fix(best, "suggest", also)

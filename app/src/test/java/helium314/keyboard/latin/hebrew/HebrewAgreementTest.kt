@@ -51,7 +51,7 @@ class HebrewAgreementTest {
             val (context, word, want) = line.split("\t")
             n++
             val got = agreement.check(context.split(" ").filter { it.isNotEmpty() }, word)
-                ?.let { "${it.word}/${if (it.auto) "auto" else "suggest"}" } ?: "none"
+                ?.let { "${it.word}/${if (it.auto) "auto" else "suggest"}" + (it.also?.let { a -> "+$a" } ?: "") } ?: "none"
             if (got != want) diffs += "$context|$word: kotlin $got, python $want"
         }
         println("parity: $n decisions, ${diffs.size} differ")

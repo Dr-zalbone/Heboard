@@ -34,3 +34,9 @@ def test_case(agr, context, word, fix, tier):
     else:
         assert got is not None
         assert (got.word, got.tier) == (fix, tier)
+
+
+def test_ambiguous_controller_offers_both_forms(agr):
+    fix = agr.check(["המורה"], "אמרו")
+    assert (fix.word, fix.tier, fix.also) == ("אמר", "suggest", "אמרה")
+    assert agr.check(["הבנות"], "משחקים").also is None  # auto: one clear form

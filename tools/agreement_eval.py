@@ -56,7 +56,7 @@ def main(verbose: bool, dump: bool) -> None:
     def check(ctx, w):
         fix = agr.check(ctx, w)
         if dump:
-            rows.append(f"{' '.join(ctx[-3:])}\t{w}\t{fix.word + '/' + fix.tier if fix else 'none'}")
+            rows.append(f"{' '.join(ctx[-3:])}\t{w}\t{fix.word + '/' + fix.tier + ('+' + fix.also if fix.also else '') if fix else 'none'}")
         return fix
 
     rng = random.Random(1)

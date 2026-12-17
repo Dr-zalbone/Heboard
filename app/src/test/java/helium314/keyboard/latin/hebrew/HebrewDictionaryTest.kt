@@ -50,6 +50,14 @@ class HebrewDictionaryTest {
     }
 
     @Test
+    fun ambiguousControllerOffersBothForms() {
+        // מורה is a man or a woman: offer אמר and אמרה after the typed word, never autocorrect.
+        val s = suggest("אמרו", w("המורה"))
+        assertEquals(listOf("אמרו", "אמר", "אמרה"), s.take(3).map { it.mWord })
+        assertFalse(s.any { it.isAppropriateForAutoCorrection })
+    }
+
+    @Test
     fun agreeingWordIsLeftAlone() {
         val s = suggest("משחקות", w("הבנות"))
         assertEquals("משחקות", s[0].mWord)

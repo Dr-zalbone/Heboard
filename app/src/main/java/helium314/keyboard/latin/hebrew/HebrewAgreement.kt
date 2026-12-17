@@ -23,7 +23,8 @@ import helium314.keyboard.latin.hebrew.HebrewMorph.Reading
  */
 class HebrewAgreement(private val engine: HebrewEngine, private val morph: HebrewMorph, words: Map<String, Set<String>>) {
 
-    data class Fix(val word: String, val auto: Boolean)
+    /** [also]: a suggestion for another reading of an ambiguous controller ("המורה": אמר and אמרה); never with [auto]. */
+    data class Fix(val word: String, val auto: Boolean, val also: String? = null)
 
     /** Agreement features; 0 = either. */
     private data class Feats(val person: Int, val gender: Int, val number: Int)
@@ -70,8 +71,16 @@ class HebrewAgreement(private val engine: HebrewEngine, private val morph: Hebre
             val readings = morph.readings(base)
             if (readings.isEmpty()) return null
             if (prefix.endsWith('ה')) definite = true
+            val common = readings.any { !it.proper }
             for (r in readings) {
                 if (impossibleAfterArticle(prefix, r)) continue
+                // A name that is also a common noun, with the article, is the common noun ("השופטים").
+                if (r.proper && common && prefix.endsWith('ה')) continue
+                // A participle after the article is nominal ("המורה" = the one who teaches).
+                if (r.pos == VERB && prefix.endsWith('ה') && !r.proper && r.suffix == 0) {
+                    feats += Feats(3, r.gender, r.number)
+                    continue
+                }
                 if (r.pos == VERB || r.pos == FUNC || r.proper || r.suffix != 0) return null
                 if (r.construct) continue
                 if (r.pos == NOUN) hasNoun = true
@@ -149,6 +158,7 @@ class HebrewAgreement(private val engine: HebrewEngine, private val morph: Hebre
         if (!c.pronoun && targets.all { it.second.pos == VERB && it.second.tense == PAST }) demote = true
 
         val cands = HashMap<String, Int>()
+        val fits = HashMap<String, MutableSet<Feats>>() // controller features each candidate agrees with
         for ((prefix, r) in targets) {
             for ((sib, s, node) in morph.siblings(r)) {
                 if (c.feats.none { agrees(it, s) }) continue
@@ -156,6 +166,7 @@ class HebrewAgreement(private val engine: HebrewEngine, private val morph: Hebre
                 if (surface == word) continue
                 val f = morph.lexicon.freqOf(node)
                 if (f > (cands[surface] ?: -1)) cands[surface] = f
+                fits.getOrPut(surface) { HashSet() }.addAll(c.feats.filter { agrees(it, s) })
             }
         }
         if (cands.isEmpty()) return null
@@ -163,7 +174,11 @@ class HebrewAgreement(private val engine: HebrewEngine, private val morph: Hebre
         val best = ranked[0]
         val dominant = ranked.size == 1 || best.value - ranked[1].value >= DOMINANCE
         val safeController = (c.pronoun && !c.ambiguousPronoun) || (!c.pronoun && c.definite)
-        return Fix(best.key, safeController && !demote && c.feats.size == 1 && dominant)
+        if (safeController && !demote && c.feats.size == 1 && dominant) return Fix(best.key, true)
+        // The best form for a controller reading the first one doesn't cover.
+        val bestFits = fits.getValue(best.key)
+        val also = ranked.drop(1).firstOrNull { !bestFits.containsAll(fits.getValue(it.key)) }?.key
+        return Fix(best.key, false, also)
     }
 
     private fun agrees(ctrl: Feats, r: Reading): Boolean {
@@ -192,8 +207,9 @@ class HebrewAgreement(private val engine: HebrewEngine, private val morph: Hebre
         private fun endsWithPunct(w: String) = w.isNotEmpty() && w.last() in END_PUNCT
 
         /** After the article ה a verb can only be a present participle. */
+        /** After the article: only a present participle among verbs, and no possessive form ("המורה" is not ה + her myrrh). */
         private fun impossibleAfterArticle(prefix: String, r: Reading) =
-            prefix.endsWith('ה') && r.pos == VERB && r.tense != PRESENT
+            prefix.endsWith('ה') && ((r.pos == VERB && r.tense != PRESENT) || r.suffix != 0)
 
         private fun withPrefix(prefix: String, base: String) =
             if (prefix.isNotEmpty() && base.startsWith('ו') && !base.startsWith("וו") && !prefix.endsWith('ו'))

@@ -70,3 +70,6 @@ context	word	fix	tier	status	note
 הרוח	נשבה			ok	dual-gender noun (Hspell lists masculine only)
 הרוח	חזק			ok	dual-gender noun
 השמש	זורחת			ok	dual-gender noun
+המורה	אמרו	אמר	suggest	ok	מורה (teacher) also reads as a participle and a possessive form; ambiguous gender: אמרה is offered too
+השופטים	מחליט	מחליטים	auto	ok	שופטים is also a proper name (the book of Judges); with the article it is the common noun
+הפועל	רעננה			ok	sports club name

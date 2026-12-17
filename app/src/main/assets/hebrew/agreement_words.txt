@@ -125,6 +125,9 @@
 שנתיים
 שעתיים
 שתיהן
+# Sports club names (הפועל רעננה, מכבי חיפה): the next word is a place name.
+הפועל
+מכבי
 
 [TIME_WORDS]
 # Adverbials of time, not subjects (השבוע מתקיימת התחרות).

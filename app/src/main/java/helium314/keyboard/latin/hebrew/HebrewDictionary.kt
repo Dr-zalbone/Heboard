@@ -52,6 +52,10 @@ class HebrewDictionary(
             if (fix != null) {
                 lastScore = VALID_SCORE - 1
                 out += info(fix.word, lastScore, SuggestedWordInfo.KIND_CORRECTION)
+                fix.also?.let {
+                    lastScore = VALID_SCORE - 2
+                    out += info(it, lastScore, SuggestedWordInfo.KIND_CORRECTION)
+                }
             }
         }
 
